@@ -1,0 +1,1664 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Traducción en directo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1116'/%3E%3Crect x='11' y='22' width='42' height='7' rx='3.5' fill='%23a9afba'/%3E%3Crect x='11' y='35' width='28' height='7' rx='3.5' fill='%23fff'/%3E%3Ccircle cx='48' cy='38.5' r='4.5' fill='%2334d399'/%3E%3C/svg%3E" />
+<link rel="preload" href="fonts/inter-latin-opsz.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="display.css" />
+<script src="display-timing.js"></script>
+</head>
+<body>
+<main class="stage" id="stage" data-theme="dark" data-state="waiting" data-conn="connecting">
+  <div class="viewport" id="viewport">
+    <div class="roll" id="roll"><div class="flow" id="flow" lang="es"></div></div>
+    <!-- 开始之前：一根慢慢明暗的光标，停在第一个字会出现的地方（4.14） -->
+    <div class="waiting"><i class="caret"></i><span>La traducción aparecerá aquí</span></div>
+  </div>
+
+  <div class="badge" id="badge"><span class="dot"></span><span class="label" id="badgeText">conectando…</span></div>
+
+  <div class="toolbar" id="toolbar" role="toolbar" aria-label="显示设置">
+    <span class="tb-status" data-not="overlay" title="和服务器的连接"><span class="dot"></span><span class="tb-label" id="tbStatus">连接中…</span></span>
+    <span class="tb-sep" data-not="overlay"></span>
+    <label class="tb tb-range" data-only="overlay" title="背景透明度：越往右越透明，透出后面的 PPT（字不会变透明）">
+      <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M4 16 16 4h1a3 3 0 0 1 3 3v0L7 20H7a3 3 0 0 1-3-3z" fill="currentColor" stroke="none" opacity=".55" /></svg>
+      <span class="tb-label">透明度</span>
+      <input type="range" id="alphaRange" min="0" max="100" step="5" aria-label="背景透明度" />
+      <span class="tb-val" id="alphaVal">20%</span>
+    </label>
+    <button class="tb primary" data-act="pip" data-only="main" data-not="overlay" title="打开字幕浮窗：半透明、可以调透明度、永远在最上层，和 PPT 一起投到大屏上（快捷键 P）">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5" /><rect x="11.5" y="12" width="7" height="5" rx="1.2" fill="currentColor" stroke="none" /></svg>
+      <span class="tb-label">浮窗</span>
+    </button>
+    <button class="tb" data-act="back" data-only="pip" title="字幕收回到原来的网页（快捷键 P）">
+      <svg viewBox="0 0 24 24"><path d="M9.5 14.5 5 10l4.5-4.5" /><path d="M5 10h9.5a4.5 4.5 0 0 1 4.5 4.5V19" /></svg>
+      <span class="tb-label">收回</span>
+    </button>
+    <button class="tb" data-act="smaller" title="字小一点（快捷键 −）"><span class="glyph">A−</span></button>
+    <button class="tb" data-act="bigger" title="字大一点（快捷键 +）"><span class="glyph">A+</span></button>
+    <button class="tb" data-act="breaks" data-not="overlay" title="每一句话从新的一行开始（快捷键 B）" aria-pressed="false">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h9M4 16h6" /><path d="M20 11v4a2 2 0 0 1-2 2h-6" /><path d="m14 14.5-2.5 2.5 2.5 2.5" /></svg>
+      <span class="tb-label">分句</span>
+    </button>
+    <button class="tb" data-act="style" title="字幕的样子：文字颜色、靠左 / 居中 / 靠右、加粗、描边、背景颜色……（快捷键 S）" aria-expanded="false">
+      <svg viewBox="0 0 24 24"><path d="M7.5 15.5 12 4.5l4.5 11" /><path d="M9.2 11.5h5.6" /><path d="M5 20h14" stroke-width="2.6" class="ink-bar" /></svg>
+      <span class="tb-label">样式</span>
+    </button>
+    <button class="tb" data-act="fullscreen" data-only="main" data-not="overlay" title="全屏 / 退出全屏（快捷键 F）">
+      <svg viewBox="0 0 24 24"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15" /></svg>
+      <span class="tb-label">全屏</span>
+    </button>
+    <button class="tb" data-act="clear" data-not="overlay" title="清空屏幕上的字幕（快捷键 C）">
+      <svg viewBox="0 0 24 24"><path d="M8.5 19.5h11" /><path d="m4.9 14.1 8.5-8.5a2 2 0 0 1 2.8 0l2.7 2.7a2 2 0 0 1 0 2.8L12.6 17.4a2 2 0 0 1-1.4.6H8.8a2 2 0 0 1-1.4-.6l-2.5-2.5a.6.6 0 0 1 0-.8z" /><path d="m9.5 9.5 5 5" /></svg>
+      <span class="tb-label">清空</span>
+    </button>
+    <button class="tb" data-act="move" data-only="app-full" title="把全屏字幕换到下一个屏幕（快捷键 M）">
+      <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="9" height="11" rx="1.5" /><rect x="12.5" y="5" width="9" height="11" rx="1.5" /><path d="M7 19.5h10" /><path d="m14.5 17.5 2.5 2-2.5 2" /></svg>
+      <span class="tb-label">换屏幕</span>
+    </button>
+    <button class="tb tb-icon" data-act="quit" data-only="overlay" title="关闭字幕浮窗" aria-label="关闭字幕浮窗">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+    <button class="tb tb-icon" data-act="quit-full" data-only="app-full" title="关闭全屏字幕" aria-label="关闭全屏字幕">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+  </div>
+
+  <!-- 字幕的样子（点工具栏的「样式」打开；大屏网页和字幕浮窗各记各的） -->
+  <div class="style-panel" id="stylePanel" role="group" aria-label="字幕样式" hidden>
+    <div class="sp-group" data-set="ink">
+      <span class="sp-label">文字</span>
+      <button class="sw" data-ink="auto" data-not="overlay" title="跟随背景（深色背景白字、浅色背景黑字）" aria-label="文字颜色：跟随背景"></button>
+      <button class="sw" data-ink="white" title="白色" aria-label="文字颜色：白色"></button>
+      <button class="sw" data-ink="yellow" title="黄色" aria-label="文字颜色：黄色"></button>
+      <button class="sw" data-ink="cyan" title="青色" aria-label="文字颜色：青色"></button>
+      <button class="sw" data-ink="green" title="绿色" aria-label="文字颜色：绿色"></button>
+      <button class="sw" data-ink="orange" title="橙色" aria-label="文字颜色：橙色"></button>
+    </div>
+    <div class="sp-group" data-set="align">
+      <span class="sp-label">位置</span>
+      <button class="sp" data-align="left" title="靠左" aria-label="靠左"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h10M4 16h14" /></svg></button>
+      <button class="sp" data-align="center" title="居中：整块字幕放在中间，左右留一样宽的边，一行写满再换行" aria-label="居中"><svg viewBox="0 0 24 24"><path d="M4 6h16M7 11h10M5 16h14" /></svg></button>
+      <button class="sp" data-align="right" title="靠右：整块字幕靠右边" aria-label="靠右"><svg viewBox="0 0 24 24"><path d="M4 6h16M10 11h10M6 16h14" /></svg></button>
+    </div>
+    <div class="sp-group" data-set="width">
+      <span class="sp-label">宽度</span>
+      <button class="sp" data-width="80" title="字幕占窗口宽度的八成（两边留得多一点）">80%</button>
+      <button class="sp" data-width="90" title="字幕占窗口宽度的九成（居中时默认）">90%</button>
+      <button class="sp" data-width="100" title="用满整个宽度（靠左时默认）">100%</button>
+    </div>
+    <div class="sp-group">
+      <button class="sp" data-toggle="bold" title="加粗：字更粗、远处更容易看清" aria-pressed="false"><b>B</b><span class="sp-text">加粗</span></button>
+      <button class="sp" data-toggle="outline" title="描边：给字加一圈深色的边，背景调得很透明、后面是浅色 PPT 时也看得清" aria-pressed="false"><span class="sp-outline">A</span><span class="sp-text">描边</span></button>
+      <button class="sp" data-toggle="dim" title="旧字变暗：只有最新的一段是最亮的，前面的稍微暗一点（关掉：所有字一样亮）" aria-pressed="false"><span class="sp-dim">A<i>A</i></span><span class="sp-text">旧字变暗</span></button>
+      <button class="sp" data-toggle="breaks" title="分句：每一句话从新的一行开始" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 11h9M4 16h6" /><path d="M20 11v4a2 2 0 0 1-2 2h-6" /><path d="m14 14.5-2.5 2.5 2.5 2.5" /></svg><span class="sp-text">分句</span></button>
+      <button class="sp" data-toggle="rest" data-only="overlay" title="没有字幕的时候（唱诗、祷告、开始之前）这一条自动隐去，不挡 PPT；字幕一来马上出现，鼠标移上来也会出现" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="10" rx="2.5" stroke-dasharray="3.2 3" /></svg><span class="sp-text">空时隐藏</span></button>
+    </div>
+    <div class="sp-group" data-set="panel" data-only="overlay">
+      <span class="sp-label">背景</span>
+      <button class="sw" data-panel="black" title="黑色" aria-label="背景：黑色"></button>
+      <button class="sw" data-panel="blue" title="深蓝" aria-label="背景：深蓝"></button>
+      <button class="sw" data-panel="green" title="墨绿" aria-label="背景：墨绿"></button>
+      <button class="sw" data-panel="wine" title="深红" aria-label="背景：深红"></button>
+    </div>
+    <div class="sp-group" data-set="theme" data-not="overlay">
+      <span class="sp-label">背景</span>
+      <button class="sw" data-theme-pick="dark" title="深色" aria-label="背景：深色"></button>
+      <button class="sw" data-theme-pick="black" title="纯黑（和投影的黑边融在一起）" aria-label="背景：纯黑"></button>
+      <button class="sw" data-theme-pick="light" title="浅色（PPT 是白底时用）" aria-label="背景：浅色"></button>
+    </div>
+    <div class="sp-group sp-end">
+      <button class="sp" data-act="style-reset" title="文字颜色、位置、加粗这些都恢复成默认的样子（字号和透明度不变）">恢复默认</button>
+      <button class="sp primary" data-act="style" title="关掉这个面板">完成</button>
+    </div>
+  </div>
+
+  <!-- 字幕浮窗：拖边缘改大小 -->
+  <div class="rz" data-edge="n"></div><div class="rz" data-edge="s"></div><div class="rz" data-edge="e"></div><div class="rz" data-edge="w"></div>
+  <div class="rz" data-edge="ne"></div><div class="rz" data-edge="nw"></div><div class="rz" data-edge="se"></div><div class="rz" data-edge="sw"></div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <div class="dialog" id="ovDialog" hidden>
+    <div class="dialog-card">
+      <h2 id="ovTitle">正在打开字幕浮窗…</h2>
+      <p id="ovText"></p>
+      <div class="ov-bar" id="ovBar" hidden><span id="ovBarFill"></span></div>
+      <div class="dialog-actions">
+        <button class="btn" data-act="pip-chrome" id="ovChrome" hidden>改用 Chrome 小窗（不能调透明度）</button>
+        <button class="btn primary" data-act="ov-close" id="ovClose">好的</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dialog" id="dialog" hidden>
+    <div class="dialog-card">
+      <h2>在这台电脑上打开字幕浮窗</h2>
+      <section class="way" id="wayMac" hidden>
+        <p>打开「终端」（按 ⌘ + 空格，输入"终端"，回车），粘贴下面这一行，回车：</p>
+        <p class="cmd-line"><code class="mac-cmd"></code> <button class="btn small" data-act="copy-mac">复制</button></p>
+        <p class="muted">只需要做一次：第一次要下载约 100MB（一两分钟）；以后双击桌面上的「字幕浮窗」就能打开。如果问"终端想访问桌面"、"Electron 想查找本地网络上的设备"，都点「好 / 允许」。</p>
+      </section>
+      <section class="way" id="wayWin" hidden>
+        <p>这台电脑要先装好 Node.js，把整个程序文件夹复制过来，双击里面的「字幕浮窗.bat」；第一次在浮窗里填服务器地址 <code class="host"></code>。</p>
+      </section>
+      <section class="way" id="wayOther" hidden>
+        <p>字幕浮窗只有 Windows 和 Mac 版。这台电脑上可以用普通小窗口，或者把这个网页全屏（按 F）。</p>
+      </section>
+      <div class="dialog-actions">
+        <button class="btn" data-act="popup">先用普通小窗口（不会浮在最上层）</button>
+        <button class="btn primary" data-act="dialog-close">知道了</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<section class="parked" id="parked" hidden>
+  <div class="parked-card">
+    <div class="parked-art" aria-hidden="true"></div>
+    <h1>字幕正在小窗口里显示</h1>
+    <p>把小窗口拖到投影屏幕上 <b>PPT 的下方</b>；拖动小窗口的边缘可以改大小，字号会跟着自动调整。</p>
+    <p><b>这个网页不要关、不要刷新</b>（可以放在 PPT 后面）。关掉小窗口，字幕会回到这里。</p>
+    <div class="parked-last" id="parkedLast" data-label="最新一句字幕">—</div>
+    <div class="parked-actions">
+      <button class="btn primary" data-act="back">收回到这个网页</button>
+    </div>
+    <div class="parked-remote" id="parkedRemote" hidden>
+      <p>想要半透明、能浮在全屏放映的 PPT 上面的「字幕浮窗」：打开「终端」（⌘ + 空格，输入"终端"），粘贴这一行，回车（第一次要下载约 100MB）：</p>
+      <p class="cmd-line"><code class="mac-cmd"></code> <button class="btn small" data-act="copy-mac">复制</button></p>
+    </div>
+    <p class="hint"><span class="conn" id="parkedConn">连接中…</span><span>按 <kbd>P</kbd> 打开或收回小窗</span></p>
+  </div>
+</section>
+
+<script>
+(() => {
+  'use strict';
+
+  // ====== 可以在地址后面加的参数 ======
+  //   display.html?theme=black   颜色：dark 深色（默认）/ black 纯黑（和投影的黑边融在一起）/ light 浅色
+  //   display.html?scale=1.2     字号倍数（也可以用工具栏的 A− / A+ 调，会记住）
+  //   display.html?speed=1.5     逐词出现的速度倍数（默认 1；想让整段更快出齐可以调大）
+  //   display.html?full=1        全屏字幕（4.11）：给两侧专门放字幕的大屏用。默认纯黑背景、粗体；不显示"小窗"按钮。
+  //                              用桌面小程序打开（「字幕全屏.bat」/ Mac 桌面上的「两侧字幕（全屏）」）时还能"换屏幕"
+  //   display.html?name=左屏      给这块大屏起个名字（控制端的大屏列表里显示）
+  //   display.html?ink=yellow&align=center&bold=1&outline=1&dim=0
+  //                              文字颜色（white 白 / yellow 黄 / cyan 青 / green 绿 / orange 橙 / auto 跟随背景）、
+  //                              位置（left 靠左 / center 居中 / right 靠右）、加粗、描边、旧字变暗（也可以点工具栏的「样式」调，会记住）
+  const params = new URLSearchParams(location.search);
+  const IS_POPUP = params.get('popup') === '1'; // 不支持浮动小窗时打开的普通小窗口
+  // 字幕浮窗（overlay/ 里的桌面小程序）：半透明、没有标题栏、永远在最上层的字幕条
+  const OVERLAY = params.get('overlay') === '1';
+  // 全屏字幕（4.11）：整块屏幕显示字幕，给两侧专门放字幕的大屏用（不用小窗，不挡 PPT）
+  const FULL = !OVERLAY && params.get('full') === '1';
+  const bridge = OVERLAY || FULL ? window.overlayHost || null : null; // 桌面小程序提供的：移动、改大小、关闭、换屏幕
+  document.documentElement.classList.toggle('overlay', OVERLAY);
+  document.documentElement.classList.toggle('full', FULL);
+  document.documentElement.classList.toggle('app', Boolean(bridge));
+  const KIND = OVERLAY ? 'overlay' : FULL ? 'full' : 'page';
+  const DISPLAY_NAME = String(params.get('name') || '').trim().slice(0, 30);
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  // 字幕浮窗的设置同时交给桌面小程序保管（4.9）：网页自己记的设置是跟着服务器地址走的，
+  // 服务器那台电脑换了地址（在家 / 在教会）就没了；小程序记的不会。小程序打开网页时把它们放在地址里的 prefs= 后面。
+  let hostPrefs = {};
+  if (OVERLAY || FULL) {
+    try {
+      const o = JSON.parse(params.get('prefs') || '{}');
+      if (o && typeof o === 'object' && !Array.isArray(o)) hostPrefs = o;
+    } catch {
+      hostPrefs = {};
+    }
+    // 地址里的 prefs= 用过就从地址栏拿掉：这一页以后要是自己刷新（Cmd+R），用的是网页里记的、最新的设置，不会退回到打开时的样子
+    if (params.has('prefs')) {
+      try {
+        const u = new URL(location.href);
+        u.searchParams.delete('prefs');
+        history.replaceState(null, '', u.toString());
+      } catch {
+        /* 拿不掉也没关系 */
+      }
+    }
+  }
+  const canSaveToHost = Boolean(bridge && typeof bridge.savePrefs === 'function');
+  const store = {
+    get(key, fallback) {
+      if (Object.prototype.hasOwnProperty.call(hostPrefs, key)) return hostPrefs[key];
+      try {
+        const v = localStorage.getItem(`livespeak.display.${key}`);
+        return v === null ? fallback : JSON.parse(v);
+      } catch {
+        return fallback;
+      }
+    },
+    set(key, value) {
+      try {
+        localStorage.setItem(`livespeak.display.${key}`, JSON.stringify(value));
+      } catch {
+        /* 浏览器不让存就算了 */
+      }
+      if (canSaveToHost) {
+        hostPrefs[key] = value;
+        try {
+          bridge.savePrefs({ ...hostPrefs });
+        } catch {
+          /* 旧版的小程序没有这个功能 */
+        }
+      }
+    },
+  };
+
+  const THEMES = { dark: '深色', black: '纯黑', light: '浅色' };
+  const isTheme = (t) => typeof t === 'string' && Object.prototype.hasOwnProperty.call(THEMES, t);
+  // 全屏字幕默认纯黑（和投影的黑边融在一起）
+  const THEME_DEFAULT = FULL ? 'black' : 'dark';
+  let theme = isTheme(params.get('theme')) ? params.get('theme') : store.get('theme', THEME_DEFAULT);
+  if (!isTheme(theme)) theme = THEME_DEFAULT;
+  // 大屏网页和小窗通常一个很大、一个很扁，字号倍数分开记
+  const scales = {
+    main: clamp(Number(store.get('scale.main', 1)) || 1, 0.5, 2),
+    pip: clamp(Number(store.get('scale.pip', 1)) || 1, 0.5, 2),
+    overlay: clamp(Number(store.get('scale.overlay', 1)) || 1, 0.5, 2),
+  };
+  const urlScale = Number(params.get('scale'));
+  if (urlScale > 0) scales.main = scales.pip = scales.overlay = clamp(urlScale, 0.5, 2);
+  // 每一句话从新的一行开始（默认关：句子接着上一句写，一行写满再换行，两边的地方都用上）。
+  // 4.10 以前字幕浮窗默认是开的（两边空着一大块：每一句都另起一行，短句子只占中间一小段）——
+  // 浮窗换了一个设置名字，以前记下的"开"不再沿用；想要的话在「样式」里点「分句」打开
+  const BREAKS_KEY = OVERLAY ? 'overlay.sentenceBreaks' : 'breaks';
+  let sentenceBreaks = Boolean(store.get(BREAKS_KEY, false));
+  // ====== 字幕的样子（4.9）：文字颜色、位置、加粗、描边、旧字变暗、背景颜色 ======
+  // 大屏网页和字幕浮窗各记各的（一个是整块屏幕，一个是压在 PPT 上的半透明条，合适的样子不一样）。
+  // 字幕浮窗的文字默认是白色（4.9 以前是青色）。
+  const INKS = { auto: '跟随背景', white: '白色', yellow: '黄色', cyan: '青色', green: '绿色', orange: '橙色' };
+  const ALIGNS = { left: '靠左', center: '居中', right: '靠右' };
+  const PANELS = { black: '黑色', blue: '深蓝', green: '墨绿', wine: '深红' };
+  // 全屏字幕默认粗体（两侧的大屏离得远，粗一点更容易看清）
+  const STYLE_DEFAULTS = { ink: OVERLAY ? 'white' : 'auto', align: 'left', bold: FULL, outline: false, dim: true, panel: 'black', width: 0, rest: true };
+  // 字幕占窗口宽度的多少（4.10）：0 = 自动（靠左时用满，居中 / 靠右时左右各留一点：九成）
+  const WIDTHS = [80, 90, 100];
+  const has = (obj, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(obj, k);
+  const PKEY = OVERLAY ? 'overlay.' : ''; // 设置名字前面加 overlay. ：字幕浮窗自己的那一份
+  const flag = (v) => (/^(1|true|on|yes)$/i.test(String(v)) ? true : /^(0|false|off|no)$/i.test(String(v)) ? false : null);
+  const look = {
+    ink: store.get(`${PKEY}ink`, STYLE_DEFAULTS.ink),
+    align: store.get(`${PKEY}align`, STYLE_DEFAULTS.align),
+    bold: Boolean(store.get(`${PKEY}bold`, STYLE_DEFAULTS.bold)),
+    outline: Boolean(store.get(`${PKEY}outline`, STYLE_DEFAULTS.outline)),
+    dim: Boolean(store.get(`${PKEY}dim`, STYLE_DEFAULTS.dim)),
+    panel: store.get('overlay.panel', STYLE_DEFAULTS.panel),
+    width: Number(store.get(`${PKEY}width`, STYLE_DEFAULTS.width)) || 0,
+    rest: Boolean(store.get('overlay.rest', STYLE_DEFAULTS.rest)), // 字幕浮窗：没有字幕时自动隐去（4.14）
+  };
+  // 地址里写了的优先（这次打开有效，不会改掉记住的设置）
+  if (has(INKS, params.get('ink'))) look.ink = params.get('ink');
+  if (has(ALIGNS, params.get('align'))) look.align = params.get('align');
+  for (const k of ['bold', 'outline', 'dim', 'rest']) if (flag(params.get(k)) !== null) look[k] = flag(params.get(k));
+  if (!has(INKS, look.ink) || (OVERLAY && look.ink === 'auto')) look.ink = STYLE_DEFAULTS.ink;
+  if (!has(ALIGNS, look.align)) look.align = STYLE_DEFAULTS.align;
+  if (!has(PANELS, look.panel)) look.panel = STYLE_DEFAULTS.panel;
+  if (Number(params.get('width')) > 0) look.width = Number(params.get('width'));
+  if (look.width && !WIDTHS.includes(look.width)) look.width = clamp(Math.round(look.width), 50, 100);
+  /** 字幕这一块现在占窗口宽度的百分之几 */
+  const widthPct = () => look.width || (look.align === 'left' ? 100 : 90);
+  // 字幕浮窗的背景不透明度（0 = 完全透明，只剩字；1 = 不透明）。工具栏上的"透明度"滑块调的是它
+  let panelAlpha = Number(store.get('overlay.alpha', 0.8));
+  if (!Number.isFinite(panelAlpha)) panelAlpha = 0.8;
+  panelAlpha = clamp(panelAlpha, 0, 1);
+  const SPEED = clamp(Number(params.get('speed')) || 1, 0.25, 5);
+  const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ====== 排版 ======
+  const LH = 1.28; //           行高 = 字号 × 1.28
+  const EM_PER_LINE = 20; //    一行约 20 个字号宽 ≈ 40 个西语字母（窗口不扁时按宽度定字号）
+  const BASE_LINES = OVERLAY ? 5 : 3; //  扁长条按"放得下 3 行"定字号（字幕浮窗按 5 行：像同传软件那样多留几行给读得慢的人）
+  const MIN_LINES = 2; //       放大字号时，至少还要放得下 2 行
+  const MAX_LINES = OVERLAY ? 8 : 5; //   窗口很高时最多显示几行（再多反而乱）
+  const HAND = { em: 16.5, lines: 16 }; // 手机竖着拿（4.14）：一行约 16.5 个字号宽，从上到下最多 16 行，低头漏看了几句也找得回来
+  const MAX_MEASURE = OVERLAY ? 80 : 36; // 一行最长 36 个字号宽（≈ 70 个字母），太长眼睛跟不上（字幕浮窗：靠左、用满整个宽度，像同传软件的字幕条）
+  // ====== 逐词出现（节奏见 display-timing.js） ======
+  const { wordDelayMs, lineDwellMs, holdBudgetMs, idleDelayMs, splitWords, createServerClock, staleCount } = window.DisplayTiming;
+  // 4.11.1：服务器那边现在几点（每条消息都带着发出的时间）：看得出哪几条字幕在路上卡了很久
+  const serverClock = createServerClock();
+  const ROLL_MS = 380;
+  // 很长的一段话不停地往后接，会在句号处另起一行（方便把滚出去的旧字幕删掉，不影响正在显示的行）
+  const PARA_SOFT = 8;
+  const PARA_HARD = 24;
+  const PARA_MAX = 48;
+
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage');
+  const viewportEl = $('viewport');
+  const rollEl = $('roll');
+  const flowEl = $('flow');
+  const badge = $('badge');
+  const badgeText = $('badgeText');
+  const toolbar = $('toolbar');
+  const tbStatus = $('tbStatus');
+  const toastEl = $('toast');
+  const dialog = $('dialog');
+  const parked = $('parked');
+  const parkedLast = $('parkedLast');
+  const parkedConn = $('parkedConn');
+  const alphaRange = $('alphaRange');
+  const alphaVal = $('alphaVal');
+  const ovDialog = $('ovDialog');
+  const stylePanel = $('stylePanel');
+
+  // 字幕现在显示在哪个窗口里：原来的网页（window）或者浮动小窗（pipWin）。
+  // 计时器、动画都放在"字幕所在的窗口"里跑：网页被 PPT 挡住时浏览器会把它的计时器放慢，小窗不会。
+  let host = window;
+  let pipWin = null;
+  const hostDoc = () => host.document;
+  const scaleKey = () => (OVERLAY ? 'overlay' : pipWin && host === pipWin ? 'pip' : 'main');
+
+  const timers = new Map();
+  function setTimer(name, ms, fn) {
+    clearTimer(name);
+    const t = { fn, due: performance.now() + ms, w: host, id: 0 };
+    t.id = host.setTimeout(() => {
+      if (timers.get(name) === t) timers.delete(name);
+      fn();
+    }, Math.max(0, ms));
+    timers.set(name, t);
+  }
+  function clearTimer(name) {
+    const t = timers.get(name);
+    if (!t) return;
+    try {
+      t.w.clearTimeout(t.id);
+    } catch {
+      /* 那个窗口已经关了 */
+    }
+    timers.delete(name);
+  }
+  /** 字幕换了窗口：把还没到时间的计时器搬到新窗口里 */
+  function moveTimers() {
+    const now = performance.now();
+    for (const [name, t] of [...timers]) setTimer(name, t.due - now, t.fn);
+  }
+
+  // ====== 字号和尺寸：按窗口大小自动算 ======
+  const S = {
+    fs: 40,
+    lh: 51,
+    lines: 3,
+    vpH: 153,
+    scaleMax: 2,
+    queue: [], //      还没完全显示出来的段：{ seg, words, next, text }
+    lastWord: null, // 最后一个已经显示的词
+    newest: null, //   最新的一段（亮白色）
+    T: 0, //           flow 往下挪了多少（藏住还没显示的行）
+    anim: null,
+    lastLine: -1, //   最后一个已经显示的词在第几行（从 flow 顶上数）
+    cum: 0, //         一共显示了多少个字母
+    lineStarts: [], // 最近几行各自是什么时候开始显示的：{ t, cum }（用来保证每行停留得够久）
+    holding: false, // 正在等最上面那一行被读完
+    holdStartedAt: 0,
+    heldMs: 0, //      从上次全部显示完算起，为了让上一行读完已经等了多久（最多 1.2 秒，见 display-timing.js）
+  };
+  // 屏幕上还没有字幕时打开样式面板，会先放两句示例（看得到颜色、位置的效果）
+  let sampleShown = false;
+  let stateBeforeSample = 'waiting';
+
+  /** 手机竖着拿着看（大屏、浮窗、小窗都不是这种又窄又高的形状） */
+  const isHandheld = (w, h) => !OVERLAY && !FULL && host === window && w < 700 && h > w * 1.2;
+  function layout() {
+    const w = host.innerWidth;
+    const h = host.innerHeight;
+    if (!w || !h) return;
+    const padX = OVERLAY ? clamp(w * 0.022, 14, 44) : clamp(w * 0.03, 10, 72);
+    const padY = OVERLAY ? clamp(h * 0.07, 10, 30) : clamp(h * 0.07, 6, 56);
+    const availW = Math.max(40, w - 2 * padX);
+    const availH = Math.max(20, h - 2 * padY);
+    // 字号按整个窗口算（改宽度不会改字号）；字幕这一块的宽度 = 窗口宽度 × 宽度设置（居中时左右留的边一样宽）
+    const colW = Math.max(40, Math.round(availW * widthPct() / 100));
+    const hand = isHandheld(w, h);
+    const base = hand ? availW / HAND.em : Math.min(availH / (BASE_LINES * LH), availW / EM_PER_LINE);
+    const maxFs = availH / (MIN_LINES * LH);
+    S.scaleMax = Math.max(1, maxFs / base);
+    const fs = clamp(base * scales[scaleKey()], 11, Math.max(11, maxFs));
+    const lh = Math.max(1, Math.floor(fs * LH)); // 往下取整：按 3 行算的字号，3 行一定放得下
+    const lines = hand ? clamp(Math.floor((availH * 0.92) / lh), 1, HAND.lines) : clamp(Math.floor(availH / lh), 1, MAX_LINES);
+    S.fs = fs;
+    S.lh = lh;
+    S.lines = lines;
+    S.vpH = lines * lh;
+    stage.style.setProperty('--fs', `${fs.toFixed(2)}px`);
+    stage.style.setProperty('--lh', `${lh}px`);
+    stage.style.setProperty('--vp-w', `${Math.round(Math.min(colW, fs * MAX_MEASURE))}px`);
+    stage.style.setProperty('--pad-x', `${Math.round(padX)}px`);
+    stage.style.setProperty('--vp-h', `${S.vpH}px`);
+    stage.style.setProperty('--fade', `${Math.max(3, Math.round(lh * (hand ? 1.8 : 0.18)))}px`);
+    stage.classList.toggle('compact', w < 600);
+    stage.classList.toggle('handheld', hand);
+    // 字号变了，换行也变了：重新对齐，不做动画
+    cancelRoll();
+    S.lineStarts = [];
+    applyT();
+  }
+  function scheduleLayout() {
+    setTimer('layout', 60, layout);
+  }
+
+  // ====== 字幕：一段一段加进来，一个词一个词地显示，满一行往上滚一行 ======
+  function currentPara() {
+    const p = flowEl.lastElementChild;
+    if (!p) return newPara();
+    // 4.10：居中 / 靠右也一样接着上一段写，一行写满了再换行（以前每一段字幕另起一行，短的只占中间一小段，两边空着）。
+    // "居中"是整块字幕放在窗口中间、左右留一样宽的边；每一行从这一块的左边开始写——
+    // 一行一行都居中的话，正在写的那一行每来一段字幕就要重新居中一次，已经显示的字会左右跳
+    const lines = Math.round(p.offsetHeight / S.lh);
+    const lastSeg = p.lastElementChild;
+    const tail = lastSeg ? String(lastSeg.dataset.text || '').trim() : '';
+    const closing = '["\'»”’)\\]]*$';
+    const sentenceEnd = new RegExp(`[.!?…]${closing}`).test(tail);
+    const clauseEnd = new RegExp(`[,;:]${closing}`).test(tail);
+    if ((sentenceEnd && (sentenceBreaks || lines >= PARA_SOFT)) || ((sentenceEnd || clauseEnd) && lines >= PARA_HARD) || lines >= PARA_MAX) return newPara();
+    return p;
+  }
+  function newPara() {
+    const p = flowEl.ownerDocument.createElement('div');
+    p.className = 'para';
+    flowEl.append(p);
+    return p;
+  }
+
+  /** 4.8：告诉服务器这条字幕大屏收到了 / 逐词出齐了（服务器记下网络和显示各晚了多久） */
+  function ack(id, stage, late) {
+    try {
+      if (!id || !ws || ws.readyState !== WebSocket.OPEN) return;
+      const m = { type: 'caption-ack', id, stage };
+      if (Number.isFinite(late)) m.late = Math.round(late); // 4.11.1：这条字幕在路上晚了多少（只算发过来这一段）
+      ws.send(JSON.stringify(m));
+    } catch {
+      /* 还没连上、或者连接正在关闭：不回报也没关系 */
+    }
+  }
+
+  /** at = 服务器发出这条字幕的时间（4.11.1；网络卡了一阵、几条一起到时，晚了很久的直接整块显示，见 revealStale） */
+  function addCaption(text, { instant = false, id = 0, sample = false, at = null } = {}) {
+    const words = splitWords(text);
+    if (!words.length) return;
+    if (sampleShown && !sample) {
+      sampleShown = false; // 真的字幕来了：样式面板放的示例拿掉
+      wipe();
+    }
+    if (timers.has('clear')) wipe(); // 正在淡出清屏：直接清掉，新字幕从头开始
+    clearTimer('idle');
+    wakeUp();
+    stage.dataset.state = 'live';
+    if (!sample) parkedLast.textContent = text;
+    mutate(() => {
+      const doc = flowEl.ownerDocument;
+      const para = currentPara();
+      const seg = doc.createElement('span');
+      seg.className = 'seg';
+      seg.dataset.text = text;
+      if (para.childNodes.length) seg.append(' ');
+      const spans = words.map((word, i) => {
+        const s = doc.createElement('span');
+        s.className = 'w';
+        s.textContent = word;
+        if (i) seg.append(' ');
+        seg.append(s);
+        return s;
+      });
+      para.append(seg);
+      S.queue.push({ seg, words: spans, next: 0, text, id, arrivedAt: performance.now(), at: Number.isFinite(at) ? at : null });
+    }, false);
+    if (instant) revealAll(false);
+    else if (!timers.has('reveal') || S.holding) revealNext(); // 正在等的话，积压变多了，重新算要等多久
+  }
+
+  function highlight(seg) {
+    if (S.newest && S.newest !== seg) S.newest.classList.remove('new');
+    seg.classList.add('new');
+    S.newest = seg;
+  }
+
+  function backlogChars() {
+    let n = 0;
+    for (const item of S.queue) for (let i = item.next; i < item.words.length; i++) n += item.words[i].textContent.length + 1;
+    return n;
+  }
+
+  /** 正在显示的这一段已经比服务器发来的时间晚了多久 */
+  function lagMs() {
+    return S.queue.length ? performance.now() - S.queue[0].arrivedAt : 0;
+  }
+
+  function revealNext() {
+    clearTimer('reveal');
+    if (S.holding) S.heldMs += performance.now() - S.holdStartedAt;
+    S.holding = false;
+    if (!S.queue.length) return onRevealDone();
+    // 没人看得见（窗口被最小化、标签页在后台）：直接全部显示，不要积压
+    if (hostDoc().visibilityState === 'hidden') return revealAll(false);
+    // 4.11.1：网络卡了一阵、几条一起到：已经晚了很久的那几条直接整块显示，最新的一条照常逐词出
+    if (revealStale() && !S.queue.length) return onRevealDone();
+    const item = S.queue[0];
+    const word = item.words[item.next];
+    if (!S.lastWord || lineOf(word, false) > S.lastLine) {
+      // 这个词要换到新的一行：最上面那一行会被滚出去，它得先停留够"读完它"的时间
+      const wait = holdForNewLine();
+      if (wait > 20) {
+        S.holding = true;
+        S.holdStartedAt = performance.now();
+        setTimer('reveal', wait, revealNext);
+        return;
+      }
+      S.lineStarts.push({ t: performance.now(), cum: S.cum });
+      if (S.lineStarts.length > 16) S.lineStarts.shift();
+    }
+    mutate(() => {
+      if (item.next === 0) highlight(item.seg);
+      item.next++;
+      word.classList.add('on');
+      S.lastWord = word;
+      S.cum += word.textContent.length + 1;
+      if (item.next >= item.words.length) {
+        S.queue.shift();
+        ack(item.id, 'shown');
+      }
+    }, true);
+    if (!S.queue.length) return onRevealDone();
+    if (S.queue[0] !== item) prune(); // 一段显示完了：顺便删掉早就滚出去的旧段落
+    setTimer('reveal', wordDelayMs(word.textContent.length, backlogChars(), SPEED, lagMs()), revealNext);
+  }
+
+  /**
+   * 现在换行的话，要再等多少毫秒（0 = 不用等）：最上面那一行最好停留到读完再滚出去，
+   * 但从上次全部显示完算起，这样等的时间加起来最多 1.2 秒（讲员一口气讲很久时不能越落越远）
+   */
+  function holdForNewLine() {
+    const L = S.lineStarts.length;
+    if (L < S.lines) return 0; // 可视区域还没满，不会有行被滚出去
+    const top = S.lineStarts[L - S.lines];
+    const after = S.lineStarts[L - S.lines + 1];
+    const chars = (after ? after.cum : S.cum) - top.cum;
+    const want = top.t + lineDwellMs(chars, backlogChars()) - performance.now();
+    return Math.min(want, holdBudgetMs(S.heldMs));
+  }
+
+  /** 某个词在 flow 的第几行（last=true：词的最后一截所在的行） */
+  function lineOf(el, last = true) {
+    const rects = el.getClientRects();
+    const r = rects[last ? rects.length - 1 : 0];
+    if (!r) return -1;
+    return Math.floor(((r.top + r.bottom) / 2 - flowEl.getBoundingClientRect().top) / S.lh);
+  }
+
+  function revealAll(animate) {
+    clearTimer('reveal');
+    if (!S.queue.length) return;
+    revealFront(S.queue.length, animate);
+    onRevealDone();
+  }
+
+  /** 排在最前面的 n 段一下子全部显示（剩下的照常一个词一个词地出） */
+  function revealFront(n, animate) {
+    S.holding = false;
+    const now = performance.now();
+    const items = S.queue.splice(0, n);
+    mutate(() => {
+      let line = S.lastWord ? S.lastLine : -1;
+      for (const item of items) {
+        ack(item.id, 'shown');
+        highlight(item.seg);
+        // 已经出了一半的那一段：只算还没出的词
+        for (let i = item.next; i < item.words.length; i++) {
+          const w = item.words[i];
+          if (lineOf(w, false) > line) S.lineStarts.push({ t: now, cum: S.cum }); // 这些行都是现在出现的
+          line = lineOf(w);
+          w.classList.add('on');
+          S.cum += w.textContent.length + 1;
+        }
+        item.next = item.words.length;
+        S.lastWord = item.words[item.words.length - 1];
+      }
+      if (S.lineStarts.length > 16) S.lineStarts.splice(0, S.lineStarts.length - 16);
+    }, animate);
+  }
+
+  /**
+   * 4.11.1：网络卡了一阵（或者断线重连后补发）、几条字幕一起到时：比服务器发出晚了 5 秒以上、后面还有更新的，
+   * 直接整块显示（一次平滑地往上滚），最新的一条照常逐词出。以前这几条按"积压越多出字越快"的节奏一口气刷出来，
+   * 一行一行飞快地往上滚，看起来就是"一下子涌出来一大片"。返回有没有这样显示了几段
+   */
+  function revealStale() {
+    const now = performance.now();
+    const n = staleCount(S.queue.map((item) => (item.at === null ? null : serverClock.lateness(item.at, now))));
+    if (!n) return false;
+    revealFront(n, true);
+    return true;
+  }
+
+  function onRevealDone() {
+    S.heldMs = 0; // 全部显示完了：下一次又可以为了让人读完而等一等
+    prune();
+    const text = S.newest ? S.newest.dataset.text || '' : '';
+    setTimer('idle', idleDelayMs(text), () => fadeOutAndClear(1400));
+  }
+
+  /**
+   * 改动文字（加一段、显示一个词、删掉旧的）以后，重新算 flow 该往下挪多少，
+   * 并比较改动前后"已经显示的文字"的位置：往上挪了，就做一个平滑往上滚的动画。
+   */
+  function mutate(fn, animate) {
+    const ref = S.lastWord && S.lastWord.isConnected ? S.lastWord : null;
+    const before = ref ? ref.getBoundingClientRect().top : 0;
+    fn();
+    applyT();
+    if (!ref || !ref.isConnected) return;
+    const moved = ref.getBoundingClientRect().top - before; // 负数 = 往上挪了
+    if (animate && moved < -0.5) roll(-moved);
+  }
+
+  /** flow 底部对齐在可视区域底部；往下挪 T，把"还没显示的行"藏到可视区域下面 */
+  function applyT() {
+    const flowH = flowEl.offsetHeight;
+    let T = flowH;
+    S.lastLine = -1;
+    if (S.lastWord && S.lastWord.isConnected) {
+      const line = lineOf(S.lastWord);
+      if (line >= 0) {
+        S.lastLine = line;
+        T = flowH - (line + 1) * S.lh;
+      }
+    }
+    T = Math.max(0, Math.round(T));
+    if (T !== S.T) {
+      S.T = T;
+      flowEl.style.transform = T ? `translateY(${T}px)` : '';
+    }
+  }
+
+  function roll(dy) {
+    if (REDUCED_MOTION) return;
+    let from = dy;
+    if (S.anim) {
+      from += currentRollY();
+      S.anim.cancel();
+    }
+    from = Math.min(from, S.vpH + S.lh);
+    const anim = rollEl.animate([{ transform: `translateY(${from}px)` }, { transform: 'translateY(0px)' }], {
+      duration: ROLL_MS,
+      easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)',
+    });
+    S.anim = anim;
+    anim.onfinish = () => {
+      if (S.anim === anim) S.anim = null;
+    };
+  }
+  function currentRollY() {
+    const view = rollEl.ownerDocument.defaultView || host;
+    const m = /matrix(3d)?\(([^)]+)\)/.exec(view.getComputedStyle(rollEl).transform || '');
+    if (!m) return 0;
+    const v = m[2].split(',').map(Number);
+    return (m[1] ? v[13] : v[5]) || 0;
+  }
+  function cancelRoll() {
+    if (S.anim) {
+      S.anim.cancel();
+      S.anim = null;
+    }
+  }
+
+  /** 已经滚出可视区域很远的旧段落删掉（只删整段，正在显示的行不会重新排版） */
+  function prune() {
+    if (flowEl.children.length < 2) return;
+    mutate(() => {
+      const visibleTop = flowEl.offsetHeight - S.T - S.vpH;
+      while (flowEl.children.length > 1) {
+        const p = flowEl.firstElementChild;
+        if (p.offsetTop + p.offsetHeight >= visibleTop - 2 * S.lh) break;
+        p.remove();
+      }
+    }, false);
+  }
+
+  function fadeOutAndClear(ms) {
+    clearTimer('idle');
+    if (!flowEl.firstChild) return;
+    viewportEl.style.setProperty('--fade-ms', `${ms}ms`);
+    viewportEl.classList.add('fading');
+    setTimer('clear', ms + 30, wipe);
+  }
+  function wipe() {
+    clearTimer('clear');
+    clearTimer('reveal');
+    clearTimer('idle');
+    cancelRoll();
+    S.queue = [];
+    S.lastWord = null;
+    S.newest = null;
+    S.holding = false;
+    S.lineStarts = [];
+    S.cum = 0;
+    flowEl.replaceChildren();
+    S.T = 0;
+    flowEl.style.transform = '';
+    viewportEl.classList.remove('fading');
+    restSoon(REST_MS);
+  }
+
+  // ====== 没有字幕的时候（4.14） ======
+  // 字幕浮窗空着的时候是一条深色的框，唱诗时正好压在歌词上：没有字幕就慢慢隐去，字幕一来马上出现；
+  // 鼠标移上去照常显示（摆位置、调样子）。「样式」里的「空时隐藏」可以关掉。
+  // 大屏网页、全屏字幕的背景不变。三种都在字幕开头的地方留一根小光标：看得出来它开着、在等。
+  const REST_MS = 500;
+  const REST_FIRST_MS = 45000; // 刚打开、还没有出过字幕：先留一会儿，好摆位置
+  let begun = false; // 出过字幕了
+  function restSoon(ms) {
+    setTimer('rest', ms, () => {
+      if (!flowEl.firstChild) stage.classList.add('resting');
+    });
+  }
+  function wakeUp() {
+    begun = true;
+    clearTimer('rest');
+    stage.classList.remove('resting');
+  }
+
+  // ====== 颜色、字号、工具栏 ======
+  function applyTheme() {
+    // 字幕浮窗的背景一直是深色的半透明条（大屏网页选了「浅色」也不影响它）
+    stage.dataset.theme = OVERLAY ? 'dark' : theme;
+    stage.dataset.ink = look.ink;
+    stage.dataset.align = look.align;
+    stage.dataset.bold = look.bold ? 'on' : 'off';
+    stage.dataset.outline = look.outline ? 'on' : 'off';
+    stage.dataset.dim = look.dim ? 'on' : 'off';
+    stage.dataset.rest = look.rest ? 'on' : 'off';
+    if (OVERLAY) {
+      stage.dataset.panel = look.panel;
+      stage.style.setProperty('--panel-alpha', String(panelAlpha));
+      const t = Math.round((1 - panelAlpha) * 100);
+      alphaRange.value = String(t);
+      alphaVal.textContent = `${t}%`;
+    }
+    const b = stage.querySelector('.toolbar [data-act="breaks"]');
+    if (b) b.setAttribute('aria-pressed', String(sentenceBreaks));
+    // 样式面板上：现在选的是哪个
+    const mark = (attr, value) => {
+      for (const el of stylePanel.querySelectorAll(`[${attr}]`)) el.setAttribute('aria-pressed', String(el.getAttribute(attr) === value));
+    };
+    mark('data-ink', look.ink);
+    mark('data-align', look.align);
+    mark('data-width', String(widthPct()));
+    mark('data-panel', look.panel);
+    mark('data-theme-pick', theme);
+    const toggles = { bold: look.bold, outline: look.outline, dim: look.dim, breaks: sentenceBreaks, rest: look.rest };
+    for (const el of stylePanel.querySelectorAll('[data-toggle]')) el.setAttribute('aria-pressed', String(Boolean(toggles[el.dataset.toggle])));
+  }
+
+  /** 改一项样式：记住、马上生效（换行可能变了：重新对齐） */
+  function setLook(key, value, say = '') {
+    look[key] = value;
+    store.set(key === 'panel' || key === 'rest' ? `overlay.${key}` : `${PKEY}${key}`, value);
+    applyTheme();
+    layout();
+    if (say && stylePanel.hidden) toast(say);
+  }
+  function setBreaks(on) {
+    sentenceBreaks = Boolean(on);
+    store.set(BREAKS_KEY, sentenceBreaks);
+    applyTheme();
+  }
+  function setThemeTo(t) {
+    theme = t;
+    store.set('theme', theme);
+    applyTheme();
+  }
+  function resetLook() {
+    for (const k of ['ink', 'align', 'bold', 'outline', 'dim', 'width']) {
+      look[k] = STYLE_DEFAULTS[k];
+      store.set(`${PKEY}${k}`, look[k]);
+    }
+    if (OVERLAY) {
+      for (const k of ['panel', 'rest']) {
+        look[k] = STYLE_DEFAULTS[k];
+        store.set(`overlay.${k}`, look[k]);
+      }
+    } else {
+      theme = THEME_DEFAULT;
+      store.set('theme', theme);
+    }
+    setBreaks(false);
+    layout();
+    if (sampleShown) showSample(true);
+  }
+  function toggleStylePanel(open = stylePanel.hidden) {
+    stylePanel.hidden = !open;
+    stage.classList.toggle('styling', open);
+    for (const b of stage.querySelectorAll('.toolbar [data-act="style"]')) b.setAttribute('aria-expanded', String(open));
+    if (open) {
+      showSample();
+      pokeUi(6000);
+    } else hideSample();
+  }
+  stylePanel.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.act) return; // 「恢复默认」「完成」走下面通用的按钮处理
+    if (e.detail) b.blur();
+    const d = b.dataset;
+    // 这里不弹提示条（会挡住面板）：效果直接看字幕，选中的那个按钮会亮起来
+    if (has(INKS, d.ink)) setLook('ink', d.ink);
+    else if (has(ALIGNS, d.align)) setLook('align', d.align);
+    else if (WIDTHS.includes(Number(d.width))) setLook('width', Number(d.width));
+    else if (has(PANELS, d.panel)) setLook('panel', d.panel);
+    else if (isTheme(d.themePick)) setThemeTo(d.themePick);
+    else if (d.toggle === 'breaks') setBreaks(!sentenceBreaks);
+    else if (d.toggle === 'bold') setLook('bold', !look.bold);
+    else if (d.toggle === 'outline') setLook('outline', !look.outline);
+    else if (d.toggle === 'dim') setLook('dim', !look.dim);
+    else if (d.toggle === 'rest') setLook('rest', !look.rest);
+    if (sampleShown) showSample(true); // 分句、位置变了：示例重新排一遍
+    pokeUi(6000);
+  });
+
+  // 屏幕上还没有字幕时（聚会开始前调样式）：先放两句示例，看得到颜色、位置的效果；关掉面板或者真的字幕来了就拿掉
+  function showSample(again = false) {
+    if (again) wipe();
+    else if (flowEl.firstChild || S.queue.length) return;
+    else stateBeforeSample = stage.dataset.state;
+    sampleShown = false;
+    addCaption('Así se verán los subtítulos en esta pantalla.', { instant: true, sample: true });
+    addCaption('La gracia y la paz sean con todos vosotros.', { instant: true, sample: true });
+    clearTimer('idle');
+    sampleShown = true;
+  }
+  function hideSample() {
+    if (!sampleShown) return;
+    sampleShown = false;
+    wipe();
+    stage.dataset.state = stateBeforeSample;
+  }
+  function setScale(v) {
+    const k = scaleKey();
+    scales[k] = clamp(v, 0.5, Math.min(2, S.scaleMax));
+    store.set(`scale.${k}`, scales[k]);
+    layout();
+    let note = '';
+    if (S.lines < BASE_LINES) note = `（只放得下 ${S.lines} 行了，读得慢的人容易跟不上；想要大字，把窗口拉高一点更好）`;
+    else if (scales[k] >= S.scaleMax - 0.01) note = '（这个窗口放得下的最大字号）';
+    toast(`字号 ${Math.round(scales[k] * 100)}%${note}`);
+  }
+  function toast(text) {
+    toastEl.textContent = text;
+    toastEl.classList.add('on');
+    setTimer('toast', 2200, () => toastEl.classList.remove('on'));
+  }
+
+  // 鼠标一动就出现工具栏，不动 2.5 秒后隐藏（鼠标也一起藏起来）
+  function pokeUi(ms = 2600) {
+    stage.classList.add('show-ui');
+    stage.classList.remove('idle');
+    setTimer('ui', ms, hideUi);
+  }
+  function hideUi() {
+    if (toolbar.matches(':hover') || stylePanel.matches(':hover')) return setTimer('ui', 1200, hideUi);
+    stage.classList.remove('show-ui');
+    stage.classList.add('idle');
+    if (!stylePanel.hidden) toggleStylePanel(false); // 鼠标移开了：样式面板也收起来，不会一直留在屏幕上
+    if (!begun && !stage.classList.contains('resting')) restSoon(REST_FIRST_MS); // 还在摆位置：从现在起再留一会儿
+  }
+  stage.addEventListener('pointermove', () => pokeUi());
+  stage.addEventListener('pointerdown', () => pokeUi());
+  stage.addEventListener('pointerleave', () => setTimer('ui', 500, hideUi));
+
+  const actions = {
+    pip: () => openSmallWindow(),
+    back: () => closePip(),
+    smaller: () => setScale(scales[scaleKey()] / 1.1),
+    bigger: () => setScale(scales[scaleKey()] * 1.1),
+    theme: () => {
+      if (OVERLAY) return;
+      const keys = Object.keys(THEMES);
+      setThemeTo(keys[(keys.indexOf(theme) + 1) % keys.length]);
+      toast(`背景：${THEMES[theme]}`);
+    },
+    style: () => toggleStylePanel(),
+    'style-reset': () => resetLook(),
+    fullscreen: () => toggleFullscreen(),
+    breaks: () => {
+      setBreaks(!sentenceBreaks);
+      toast(sentenceBreaks ? '每一句话从新的一行开始' : '句子接着上一句写，不另起一行');
+    },
+    quit: () => {
+      if (bridge) bridge.close();
+    },
+    // 全屏字幕（桌面小程序）：换到下一个屏幕 / 关掉
+    move: () => moveScreen(),
+    'quit-full': () => {
+      if (bridge && confirm('关闭全屏字幕？')) bridge.close();
+    },
+    clear: () => {
+      fadeOutAndClear(450);
+      toast('已清空');
+    },
+    popup: () => {
+      dialog.hidden = true;
+      openPopup();
+    },
+    'dialog-close': () => {
+      dialog.hidden = true;
+    },
+    'copy-mac': () => copyText(macCommand()),
+    'pip-chrome': () => {
+      ovDialog.hidden = true;
+      stopOverlayPoll();
+      openPip();
+    },
+    'ov-close': () => {
+      ovDialog.hidden = true;
+      stopOverlayPoll();
+    },
+  };
+  // 字幕浮窗的"透明度"滑块：只改背景，字一直是不透明的
+  if (OVERLAY) {
+    alphaRange.addEventListener('input', () => {
+      panelAlpha = clamp(1 - Number(alphaRange.value) / 100, 0, 1);
+      store.set('overlay.alpha', panelAlpha);
+      applyTheme();
+      pokeUi();
+    });
+  }
+  function onClick(e) {
+    const b = e.target.closest('[data-act]');
+    if (!b || !actions[b.dataset.act]) return;
+    actions[b.dataset.act]();
+    if (e.detail) b.blur(); // 用鼠标点的：不留着焦点，不然翻 PPT 按空格、回车会又按一次这个按钮
+    if (stage.contains(b)) pokeUi();
+  }
+  stage.addEventListener('click', onClick);
+  parked.addEventListener('click', onClick);
+
+  function onKey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === 'p') openSmallWindow();
+    else if (k === 'm' && FULL && bridge) actions.move();
+    else if (k === '+' || k === '=') actions.bigger();
+    else if (k === '-' || k === '_') actions.smaller();
+    else if (k === 't') actions.theme();
+    else if (k === 's') actions.style();
+    else if (k === 'f') actions.fullscreen();
+    else if (k === 'c') actions.clear();
+    else if (k === 'b') actions.breaks();
+    else if (k === 'escape') {
+      dialog.hidden = true;
+      ovDialog.hidden = true;
+      toggleStylePanel(false);
+    }
+    else return;
+    e.preventDefault();
+  }
+  document.addEventListener('keydown', onKey);
+
+  function toggleFullscreen() {
+    if (host !== window) return;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => toast('浏览器不允许全屏：可以按 F11（Mac 上按 ⌃⌘F）'));
+  }
+
+  // ====== 字幕浮窗：点「浮窗」→ 服务器在这台电脑上打开 overlay/ 里的桌面小程序 ======
+  // 半透明、圆角、没有标题栏、永远在最上层、可以调透明度（像同传软件的字幕条），和 PPT 一起投到大屏上。
+  // 这个网页不是开在服务器那台电脑上时，小窗没法替你打开：说明怎么在那台电脑上打开，或者改用 Chrome 小窗。
+  let ovPoll = null;
+  function stopOverlayPoll() {
+    if (ovPoll) clearInterval(ovPoll);
+    ovPoll = null;
+  }
+  function showOv({ title, text, progress = null, chrome = false, closeLabel = '好的' }) {
+    $('ovTitle').textContent = title;
+    $('ovText').textContent = text;
+    const bar = $('ovBar');
+    bar.hidden = progress === null;
+    if (progress !== null) $('ovBarFill').style.width = `${clamp(progress, 2, 100)}%`;
+    $('ovChrome').hidden = !chrome;
+    $('ovClose').textContent = closeLabel;
+    ovDialog.hidden = false;
+  }
+  async function overlayRequest(method) {
+    const res = await fetch(method === 'POST' ? '/api/overlay/open' : '/api/overlay', { method, cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.json();
+  }
+  async function openSmallWindow() {
+    if (IS_POPUP || OVERLAY || FULL) return;
+    if (pipWin) return closePip();
+    let info = null;
+    try {
+      info = await overlayRequest('GET');
+    } catch {
+      info = null; // 旧版服务器没有这个功能
+    }
+    if (!info) return openPip();
+    if (!info.local) {
+      // 服务器在另一台电脑上：服务器没法替这台电脑打开字幕浮窗。
+      // Chrome 能开浮动小窗（https 的地址）→ 直接开；平常 http:// 的地址不能 → 说明怎么在这台电脑上打开字幕浮窗
+      remoteServer = true;
+      if ('documentPictureInPicture' in window) return openPip();
+      return showRemoteHelp();
+    }
+    let st;
+    try {
+      st = await overlayRequest('POST');
+    } catch (e) {
+      showOv({ title: '没能打开字幕浮窗', text: `连不上服务器：${e.message}`, chrome: true });
+      return;
+    }
+    const started = Date.now();
+    const render = (x) => {
+      if (x.state === 'open' || x.connected > 0) {
+        stopOverlayPoll();
+        showOv({
+          title: '字幕浮窗已经打开',
+          text: '在这台电脑屏幕的下方。按住字幕可以拖动（拖到投影的那个屏幕上），拖边缘改大小；鼠标移上去可以调透明度、字号。位置、大小、透明度都会记住。这个网页可以关掉或缩小，小窗自己连着服务器。',
+        });
+        setTimer('ovHide', 9000, () => {
+          ovDialog.hidden = true;
+        });
+        return;
+      }
+      if (x.state === 'error') {
+        stopOverlayPoll();
+        showOv({ title: '没能打开字幕浮窗', text: x.message || '原因不明', chrome: true });
+        return;
+      }
+      const downloading = x.state === 'downloading' || x.state === 'unpacking';
+      showOv({
+        title: downloading ? '第一次使用：正在下载字幕浮窗程序' : '正在打开字幕浮窗…',
+        text: downloading
+          ? `约 100MB，只需要下载这一次（以后点「浮窗」几秒钟就打开）。${x.progress != null ? `已下载 ${x.progress}%` : ''}`
+          : '几秒钟就好。',
+        progress: downloading ? x.progress || 0 : null,
+        closeLabel: '在后台继续',
+      });
+      if (!downloading && Date.now() - started > 45000) {
+        stopOverlayPoll();
+        showOv({ title: '字幕浮窗还没出现', text: '如果屏幕上看不到小窗，可以在程序文件夹里双击「字幕浮窗.bat」（Mac 上是「字幕浮窗.command」）看看提示。', chrome: true });
+      }
+    };
+    render(st);
+    stopOverlayPoll();
+    ovPoll = setInterval(async () => {
+      try {
+        render(await overlayRequest('GET'));
+      } catch {
+        /* 服务器忙：下一次再看 */
+      }
+    }, 800);
+  }
+
+  // ====== 服务器在另一台电脑上时：怎么在这台电脑上打开小窗（4.8.1） ======
+  const IS_MAC = /Mac/i.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent);
+  const IS_WIN = /Win/i.test(navigator.platform || '') || /Windows/.test(navigator.userAgent);
+  let remoteServer = false;
+  /** Mac 的「终端」里运行的那一行：从服务器取脚本，装好并打开字幕浮窗（见 overlay/mac-overlay.sh） */
+  function macCommand() {
+    return `curl -fsSL ${location.origin}/overlay/mac | bash`;
+  }
+  function showRemoteHelp() {
+    for (const el of document.querySelectorAll('.host')) el.textContent = location.host;
+    for (const el of document.querySelectorAll('.mac-cmd')) el.textContent = macCommand();
+    $('wayMac').hidden = !IS_MAC;
+    $('wayWin').hidden = IS_MAC || !IS_WIN;
+    $('wayOther').hidden = IS_MAC || IS_WIN;
+    dialog.hidden = false;
+  }
+  /** 复制到剪贴板（http:// 的地址上 Chrome 不给用新的剪贴板接口，用老办法） */
+  function copyText(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0;';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
+    }
+    ta.remove();
+    if (!ok && navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(
+        () => toast('已复制'),
+        () => toast('复制不了：请用鼠标选中，再按 ⌘C（Windows 按 Ctrl+C）'),
+      );
+      return;
+    }
+    toast(ok ? '已复制' : '复制不了：请用鼠标选中，再按 ⌘C（Windows 按 Ctrl+C）');
+  }
+  for (const el of document.querySelectorAll('.mac-cmd')) el.textContent = macCommand();
+
+  // ====== 浮动小窗（Chrome 的"文档画中画"）：永远在最上层，但不能调透明度；打不开字幕浮窗时的备用办法 ======
+  let opening = false;
+  function closePip() {
+    if (pipWin) pipWin.close();
+  }
+  function pipSize() {
+    const saved = store.get('pipSize', null);
+    if (saved && saved.width >= 240 && saved.height >= 60) return { width: Math.round(saved.width), height: Math.round(saved.height) };
+    const width = Math.round(clamp((screen.availWidth || 1280) * 0.7, 480, 1280));
+    return { width, height: Math.round(clamp(width * 0.15, 120, 190)) };
+  }
+  async function openPip() {
+    if (IS_POPUP || OVERLAY || opening) return;
+    if (!('documentPictureInPicture' in window)) {
+      if (!window.isSecureContext) showRemoteHelp();
+      else openPopup();
+      return;
+    }
+    opening = true;
+    try {
+      const w = await window.documentPictureInPicture.requestWindow(pipSize());
+      await setupPip(w);
+    } catch (err) {
+      toast(`没能打开小窗：${(err && err.message) || err}`);
+    } finally {
+      opening = false;
+    }
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function setupPip(w) {
+    const d = w.document;
+    d.documentElement.lang = 'es';
+    d.title = 'Subtítulos en directo';
+    const link = d.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = new URL('display.css', location.href).href;
+    const loaded = new Promise((r) => {
+      link.onload = r;
+      link.onerror = r;
+    });
+    d.head.append(link);
+    await Promise.race([loaded, wait(2500)]);
+    try {
+      await Promise.race([d.fonts.load('560 40px "Caption Inter"'), wait(1500)]);
+    } catch {
+      /* 字体没加载好就先用系统字体 */
+    }
+    if (w.closed) return;
+    pipWin = w;
+    cancelRoll();
+    d.body.append(stage);
+    host = w;
+    stage.classList.add('in-pip');
+    parked.hidden = false;
+    $('parkedRemote').hidden = !(remoteServer && IS_MAC);
+    document.title = 'Traducción en directo · 小窗';
+    w.addEventListener('pagehide', () => onPipClosed(w), { once: true });
+    w.addEventListener('resize', () => {
+      if (host !== w) return;
+      scheduleLayout();
+      setTimer('savePip', 800, () => {
+        if (!w.closed && w.innerWidth > 0) store.set('pipSize', { width: w.innerWidth, height: w.innerHeight });
+      });
+    });
+    d.addEventListener('keydown', onKey);
+    d.addEventListener('visibilitychange', keepAwake);
+    moveTimers();
+    layout();
+    keepAwake();
+    pokeUi(3500);
+  }
+  function onPipClosed(w) {
+    if (pipWin !== w) return;
+    pipWin = null;
+    cancelRoll();
+    document.body.insertBefore(stage, parked);
+    host = window;
+    stage.classList.remove('in-pip');
+    parked.hidden = true;
+    document.title = 'Traducción en directo';
+    moveTimers();
+    layout();
+    keepAwake();
+  }
+  function openPopup() {
+    const { width, height } = pipSize();
+    const url = new URL(location.href);
+    url.searchParams.set('popup', '1');
+    const w = window.open(url.href, 'livespeak-captions', `popup=yes,width=${width},height=${height + 40}`);
+    toast(w ? '已经打开一个普通小窗口（它不会自动浮在最上层）' : '浏览器拦截了弹出窗口：请在地址栏右边允许这个网站弹出窗口');
+  }
+  if (IS_POPUP) stage.querySelector('[data-act="pip"]').remove();
+
+  // ====== 字幕浮窗：按住字幕拖动整个浮窗，拖边缘改大小（桌面小程序才有这个功能） ======
+  if (OVERLAY) {
+    let drag = null;
+    let pending = null;
+    const flush = () => {
+      if (pending && bridge) bridge.setBounds(pending);
+      pending = null;
+    };
+    stage.addEventListener('pointerdown', (e) => {
+      if (!bridge || e.button !== 0 || e.target.closest('.toolbar, .style-panel, .dialog, .toast')) return;
+      const edge = e.target.closest('.rz') ? e.target.closest('.rz').dataset.edge : '';
+      drag = { edge, sx: e.screenX, sy: e.screenY, x: window.screenX, y: window.screenY, w: window.outerWidth, h: window.outerHeight };
+      stage.setPointerCapture(e.pointerId);
+      stage.classList.add(edge ? 'resizing' : 'moving');
+      e.preventDefault();
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.screenX - drag.sx;
+      const dy = e.screenY - drag.sy;
+      const b = { x: drag.x, y: drag.y, width: drag.w, height: drag.h };
+      if (!drag.edge) {
+        b.x += dx;
+        b.y += dy;
+      } else {
+        const MINW = 320;
+        const MINH = 90;
+        if (drag.edge.includes('e')) b.width = Math.max(MINW, drag.w + dx);
+        if (drag.edge.includes('s')) b.height = Math.max(MINH, drag.h + dy);
+        if (drag.edge.includes('w')) {
+          b.width = Math.max(MINW, drag.w - dx);
+          b.x = drag.x + drag.w - b.width;
+        }
+        if (drag.edge.includes('n')) {
+          b.height = Math.max(MINH, drag.h - dy);
+          b.y = drag.y + drag.h - b.height;
+        }
+      }
+      if (!pending) window.requestAnimationFrame(flush);
+      pending = { x: Math.round(b.x), y: Math.round(b.y), width: Math.round(b.width), height: Math.round(b.height) };
+    });
+    const end = () => {
+      if (!drag) return;
+      drag = null;
+      stage.classList.remove('resizing', 'moving');
+      flush();
+    };
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+    stage.addEventListener('lostpointercapture', end);
+  }
+
+  window.addEventListener('resize', () => {
+    if (host === window) scheduleLayout();
+  });
+  if (document.fonts) {
+    document.fonts.addEventListener('loadingdone', () => applyT());
+    document.fonts.ready.then(() => applyT());
+  }
+
+  // ====== 连接服务器（断线自动重连） ======
+  // 4.10.1（有一次现场大屏那台电脑的网络断了 11 次，每次空白 15 秒到 1 分钟，大约 30 条字幕一直没上大屏）：
+  // · 重连时告诉服务器"我最后显示到第几条"，服务器把断线期间错过的都补上
+  // · 服务器每 3 秒发一次心跳：12 秒什么都没收到就当连接断了，马上重连（以前 25 秒）
+  // · 几秒钟还没连上就重新连一次：网络刚恢复时，浏览器自己可能要等一分钟才再试
+  // 4.11.1：7 秒没有消息就先另开一条新连接（连上了才换，见 PROBE_MS）；每条消息都带着服务器发出的时间，
+  // 卡了一阵、几条一起到时，晚了很久的直接整块显示（见 revealStale）；收到心跳回一声，控制端随时看得到这块大屏的网络好不好
+  let ws = null;
+  let lastMsgAt = 0;
+  let reconnectDelay = 1000;
+  let lastId = 0;
+  let lastBoot = null;
+  let downSince = 0; // 从什么时候起没有消息进来（断线时记下；重连上以后告诉服务器空白了多久）
+  let downWhy = '';
+  let connectFails = 0;
+  const SILENT_MS = 12000;
+  // 这一块大屏的编号（4.11）：重连、刷新都不变（同一个浏览器标签 / 窗口），控制端靠它找到这一块
+  const CLIENT_ID = (() => {
+    try {
+      let id = sessionStorage.getItem('livespeak.cid');
+      if (!id || !/^[a-z0-9]{6,20}$/.test(id)) {
+        id = Math.random().toString(36).slice(2, 12);
+        sessionStorage.setItem('livespeak.cid', id);
+      }
+      return id;
+    } catch {
+      return Math.random().toString(36).slice(2, 12);
+    }
+  })();
+
+  const CONN_TEXT = { connecting: '连接中…', live: '已连接', down: '已断开，正在重连…' };
+  function setConn(kind) {
+    stage.dataset.conn = kind;
+    tbStatus.textContent = CONN_TEXT[kind];
+    parkedConn.dataset.conn = kind;
+    parkedConn.textContent = CONN_TEXT[kind];
+    badge.className = `badge ${kind}`;
+    badgeText.textContent = kind === 'down' ? 'Reconectando…' : kind === 'live' ? 'en directo' : 'conectando…';
+  }
+
+  // 4.11.1：先连上新的、再关旧的。正在用的连接 7 秒没有任何消息（服务器每 3 秒发一次心跳），就另开一条新连接；
+  // 新的连上了才换过去、这时才关掉旧的（断线期间的字幕服务器会补上）；旧的先来了消息（只是慢了一阵），就不换了。
+  // 12 秒都没有消息：显示"断开，正在重连"，但旧的还是不关——网络非常慢的时候（现场最慢的一条晚了 13 秒），
+  // 旧的连接其实还活着，新的反而连不上；以前这时把旧的关掉，就会一直连不上、一条字幕都没有。
+  // 网络断了一阵再恢复时，旧连接要按 TCP 重传的节奏（间隔一次比一次长）才缓过来，新连接往往早好几秒就能连上
+  const PROBE_MS = 7000;
+  const MAX_CONNECT_MS = 20000;
+  let pending = null; // 正在连的新连接（同一个服务器，浏览器同时只让一条连接在"连接中"）
+
+  function wsUrl() {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    return `${proto}://${location.host}`;
+  }
+  /** 不要了的连接：关掉，它后面再来什么都不管 */
+  function drop(sock) {
+    if (!sock) return;
+    sock.onopen = null;
+    sock.onmessage = null;
+    sock.onclose = null;
+    try {
+      sock.close();
+    } catch {
+      /* ignore */
+    }
+  }
+
+  /** 开一条新连接（已经有一条正在连的就不另开）。ws 是正在用的连接（已经连上的），新的连上以后才换掉它 */
+  function connect() {
+    clearTimer('reconnect');
+    if (pending) return;
+    let sock;
+    try {
+      sock = new WebSocket(wsUrl());
+    } catch {
+      attemptFailed('error');
+      return;
+    }
+    pending = sock;
+    // 连不上又没报错（Wi-Fi 刚断、刚恢复时常见）：几秒钟后放弃这一次，重新连。
+    // 刚断不久（1 分钟以内）每次只等 5 秒：网络一恢复，几秒钟之内就有一个新的连接请求发出去（浏览器自己重发连接请求要隔得越来越久）；
+    // 断了很久还连不上（网络可能只是非常慢），一次比一次多等一会儿（最多 20 秒），慢的网络也能连上
+    const lostFor = lastMsgAt ? Date.now() - lastMsgAt : Infinity;
+    setTimer('connecting', lostFor < 60000 ? 5000 : Math.min(5000 + 2500 * connectFails, MAX_CONNECT_MS), () => {
+      if (pending !== sock || sock.readyState === WebSocket.OPEN) return;
+      pending = null;
+      drop(sock);
+      connectFails++;
+      attemptFailed('connect-timeout');
+    });
+    sock.onopen = () => {
+      if (pending !== sock) return;
+      clearTimer('connecting');
+      pending = null;
+      // 换过去，旧的关掉（告诉服务器空白了多久，它把这段时间的字幕补上）
+      const old = ws;
+      if (old && !downSince && lastMsgAt) {
+        downSince = lastMsgAt;
+        downWhy = 'stall';
+      }
+      ws = sock;
+      drop(old);
+      connectFails = 0;
+      reconnectDelay = 1000;
+      lastMsgAt = Date.now();
+      setConn('live');
+      // kind / name / cid / app（4.11）：控制端的大屏列表里认得出是哪一块，可以单独调字号、换屏幕
+      const reg = { type: 'register', role: 'display', overlay: OVERLAY, kind: KIND, name: DISPLAY_NAME, cid: CLIENT_ID, app: Boolean(bridge), boot: lastBoot, lastId };
+      if (downSince) {
+        reg.gapMs = Date.now() - downSince;
+        reg.why = downWhy;
+      }
+      downSince = 0;
+      downWhy = '';
+      sock.send(JSON.stringify(reg));
+    };
+    sock.onmessage = (event) => {
+      if (ws !== sock) return;
+      onLiveMessage();
+      onServerMessage(event.data);
+    };
+    sock.onclose = () => {
+      if (pending === sock) {
+        pending = null;
+        clearTimer('connecting');
+        attemptFailed('closed');
+        return;
+      }
+      if (ws !== sock) return;
+      ws = null;
+      lostConnection('closed');
+    };
+    sock.onerror = () => {};
+  }
+
+  /** 正在用的连接来了消息：它还活着。正在试的新连接不要了；刚才显示了"断开"的，改回"已连接" */
+  function onLiveMessage() {
+    lastMsgAt = Date.now();
+    if (pending) {
+      clearTimer('connecting');
+      drop(pending);
+      pending = null;
+    }
+    if (stage.dataset.conn !== 'live') {
+      setConn('live');
+      downSince = 0;
+      downWhy = '';
+    }
+  }
+
+  /** 新连接这一次没连上：没有能用的连接，就过一会儿再试；旧的连接还开着的，心跳检查时会再试 */
+  function attemptFailed(why) {
+    if (ws) return;
+    lostConnection(why);
+  }
+
+  function onServerMessage(data) {
+    let msg;
+    try {
+      msg = JSON.parse(data);
+    } catch {
+      return;
+    }
+    const now = performance.now();
+    if (Number.isFinite(msg.t)) serverClock.note(msg.t, now);
+    if (msg.type === 'caption' && typeof msg.text === 'string') {
+      if (msg.boot !== lastBoot) {
+        lastBoot = msg.boot; // 服务器重启过，编号从头开始
+        lastId = 0;
+      }
+      if (msg.id && msg.id <= lastId) return; // 已经显示过的（比如重连后补发的）不再显示
+      if (msg.id) lastId = msg.id;
+      // at：这条字幕本来是什么时候发出的（补发的、晚到的才和 t 不一样）。服务器是旧版本（没有时间）时，补发的照旧直接显示
+      const at = Number.isFinite(msg.at) ? msg.at : Number.isFinite(msg.t) ? msg.t : null;
+      ack(msg.id, msg.replay ? 'replay' : 'recv', msg.replay ? undefined : serverClock.lateness(msg.t, now));
+      addCaption(msg.text, { instant: Boolean(msg.replay) && at === null, id: msg.replay ? 0 : msg.id, at });
+    } else if (msg.type === 'hb') {
+      // 回一声：服务器随时知道这块大屏的网络好不好（4.11.1）
+      if (Number.isFinite(msg.t) && ws && ws.readyState === WebSocket.OPEN) {
+        const late = serverClock.lateness(msg.t, now);
+        try {
+          ws.send(JSON.stringify({ type: 'hb-ack', t: msg.t, late: late === null ? undefined : Math.round(late) }));
+        } catch {
+          /* 连接正在关闭 */
+        }
+      }
+    } else if (msg.type === 'clear') {
+      fadeOutAndClear(450);
+    } else if (msg.type === 'cmd') {
+      runCommand(msg.cmd);
+    } else if (msg.type === 'hello') {
+      onHello(msg);
+    }
+  }
+  // ====== 控制端远程操作这一块大屏（4.11）：调字号、换屏幕、标出来是哪一块 ======
+  function runCommand(cmd) {
+    if (cmd === 'bigger' || cmd === 'smaller') actions[cmd]();
+    else if (cmd === 'move' && FULL && bridge) moveScreen();
+    else if (cmd === 'identify') identify();
+  }
+  /** 在这块屏幕上大大地显示它的名字几秒钟（控制端点「标出来」：看是哪一块屏幕） */
+  function identify() {
+    const label = DISPLAY_NAME || { page: '大屏网页', overlay: '字幕浮窗', full: '全屏字幕' }[KIND];
+    toastEl.classList.add('big');
+    toast(`这是：${label}`);
+    setTimer('toastBig', 4000, () => toastEl.classList.remove('big'));
+    setTimer('toast', 4000, () => toastEl.classList.remove('on'));
+  }
+  async function moveScreen() {
+    if (!bridge || typeof bridge.moveScreen !== 'function') return;
+    try {
+      const r = await bridge.moveScreen();
+      if (r && r.ok) toast(`全屏字幕：第 ${r.index} 个屏幕（共 ${r.count} 个）`);
+      else if (r && r.single) toast('只找到一个屏幕：接好投影 / 电视（Windows 按 Win+P 选"扩展"），会自动换过去');
+    } catch {
+      /* 旧版的小程序没有这个功能 */
+    }
+  }
+  // ====== 服务器升级了（版本变了）：自动刷新一次，用上新的大屏网页（4.11） ======
+  // 以前升级后要到每一块大屏上手动刷新（别的电脑上的网页、字幕浮窗……），忘了就一直用旧的
+  let pageVersion = null;
+  function onHello(msg) {
+    const v = String(msg.version || '');
+    if (!v) return;
+    if (!pageVersion) {
+      pageVersion = v;
+      return;
+    }
+    if (v === pageVersion) return;
+    let last = '';
+    try {
+      last = sessionStorage.getItem('livespeak.reloadedFor') || '';
+    } catch {
+      /* 不能存就不防重复：最多多刷新几次 */
+    }
+    if (last === v) return; // 已经为这个版本刷新过（防止来回刷新）
+    try {
+      sessionStorage.setItem('livespeak.reloadedFor', v);
+    } catch {
+      /* ignore */
+    }
+    toast(`服务器升级到了 ${v}：刷新网页…`);
+    setTimer('reloadForUpdate', 1200, () => location.reload());
+  }
+
+  /** 连接断了（或者这一次没连上）：记下从什么时候起没有字幕，过一会儿重连 */
+  function lostConnection(why) {
+    markDown(why);
+    if (pending) return; // 已经在连一条新的了：让它接着连
+    scheduleReconnect();
+  }
+  /** 显示"已断开，正在重连"，记下从什么时候起没有消息进来（重连上以后告诉服务器空白了多久） */
+  function markDown(why) {
+    if (!downSince && lastMsgAt) {
+      downSince = lastMsgAt;
+      downWhy = why;
+    }
+    setConn('down');
+  }
+  function scheduleReconnect() {
+    setTimer('reconnect', reconnectDelay, connect);
+    reconnectDelay = Math.min(reconnectDelay * 2, 4000); // 局域网里重连很便宜：最多隔 4 秒试一次，服务器重启后字幕很快就回来
+  }
+  // 服务器每 3 秒发一次心跳：7 秒什么都没收到，另开一条新连接（连上了才换，见 PROBE_MS）；
+  // 12 秒都没收到，显示"断开，正在重连"（Wi-Fi 断了有时浏览器发现不了）
+  function heartbeat() {
+    setTimer('heartbeat', 1000, heartbeat);
+    const sock = ws;
+    if (!sock || sock.readyState !== WebSocket.OPEN) return;
+    const silent = Date.now() - lastMsgAt;
+    if (silent > SILENT_MS && stage.dataset.conn === 'live') markDown('silent');
+    if (silent > PROBE_MS && !pending && !timers.has('reconnect')) connect();
+  }
+  // 电脑报告网络恢复了（Wi-Fi 重新连上）：连接要是已经好几秒没有消息了，不用等，马上连一条新的
+  // （正在连的那一条可能卡在"等一阵再重发连接请求"里：不要它了，重新连）
+  window.addEventListener('online', () => {
+    if (ws && ws.readyState === WebSocket.OPEN && Date.now() - lastMsgAt < 4500) return;
+    if (!downSince && lastMsgAt) {
+      downSince = lastMsgAt;
+      downWhy = 'online';
+    }
+    if (pending) {
+      clearTimer('connecting');
+      drop(pending);
+      pending = null;
+    }
+    reconnectDelay = 1000;
+    connect();
+  });
+
+  // 讲道时几十分钟没人碰鼠标键盘：请浏览器不要让屏幕休眠（不支持也不影响显示）
+  let wakeLock = null;
+  async function keepAwake() {
+    try {
+      const nav = host.navigator;
+      if (!('wakeLock' in nav) || hostDoc().visibilityState !== 'visible') return;
+      if (wakeLock && !wakeLock.released && wakeLock.owner === host) return;
+      const lock = await nav.wakeLock.request('screen');
+      lock.owner = host;
+      wakeLock = lock;
+      lock.addEventListener('release', () => {
+        if (wakeLock === lock) wakeLock = null;
+      });
+    } catch {
+      /* 不支持或被拒绝 */
+    }
+  }
+  document.addEventListener('visibilitychange', keepAwake);
+
+  // 给自动测试用
+  window.__display = {
+    addCaption,
+    wipe,
+    layout,
+    rest: () => { clearTimer('rest'); stage.classList.add('resting'); },
+    clock: serverClock,
+    conn: () => ({ open: Boolean(ws && ws.readyState === WebSocket.OPEN), connecting: Boolean(pending), silentMs: Date.now() - lastMsgAt }),
+    get host() {
+      return host;
+    },
+    get pip() {
+      return pipWin;
+    },
+    state: () => ({
+      fs: S.fs,
+      lh: S.lh,
+      lines: S.lines,
+      T: S.T,
+      pending: S.queue.length,
+      host: host === window ? 'main' : 'pip',
+    }),
+    elements: { stage, viewportEl, flowEl },
+    look: () => ({ ...look, breaks: sentenceBreaks, theme }),
+    setLook,
+  };
+
+  applyTheme();
+  // 把现在的设置都交给桌面小程序记一份（以前只记在网页里的，也补上）
+  if (canSaveToHost) {
+    const now = { ink: look.ink, align: look.align, bold: look.bold, outline: look.outline, dim: look.dim, width: look.width };
+    const all = OVERLAY
+      ? { ...Object.fromEntries(Object.entries(now).map(([k, v]) => [`${PKEY}${k}`, v])), 'overlay.panel': look.panel, 'overlay.rest': look.rest, 'overlay.alpha': panelAlpha, [BREAKS_KEY]: sentenceBreaks, 'scale.overlay': scales.overlay }
+      : { ...now, theme, [BREAKS_KEY]: sentenceBreaks, 'scale.main': scales.main };
+    for (const [k, v] of Object.entries(all)) if (!has(hostPrefs, k)) hostPrefs[k] = v;
+    try {
+      bridge.savePrefs({ ...hostPrefs });
+    } catch {
+      /* 旧版的小程序没有这个功能 */
+    }
+  }
+  // 全屏字幕：只有一个屏幕时提示
+  if (FULL && bridge && typeof bridge.screenInfo === 'function') {
+    bridge
+      .screenInfo()
+      .then((r) => {
+        if (!r || !r.single) return;
+        setTimer('singleHint', 1500, () => {
+          toast('只找到一个屏幕：接好投影 / 电视（Windows 按 Win+P 选"扩展"；Mac 在"显示器"设置里不要选"镜像"），全屏字幕会自动换过去');
+          setTimer('toast', 12000, () => toastEl.classList.remove('on'));
+        });
+      })
+      .catch(() => {});
+  }
+  setConn('connecting');
+  layout();
+  restSoon(REST_FIRST_MS);
+  connect();
+  heartbeat();
+  keepAwake();
+  if (!IS_POPUP) pokeUi(6000); // 刚打开时让工具栏多停留一会儿，看得到"浮窗"按钮
+})();
+</script>
+</body>
+</html>

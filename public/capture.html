@@ -1,0 +1,1684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>讲道翻译控制端</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1213'/%3E%3Crect x='11' y='18' width='6' height='28' rx='3' fill='%2345d29a'/%3E%3Crect x='24' y='22' width='29' height='7' rx='3.5' fill='%23fff'/%3E%3Crect x='24' y='35' width='20' height='7' rx='3.5' fill='%239aa5a2'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="ui.css" />
+<style>
+  .wrap { width: 100%; max-width: 1240px; margin: 0 auto; }
+  .top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; min-height: 31px; font-size: 13.5px; color: var(--muted); white-space: nowrap; }
+  .top h1 { color: var(--text); margin-right: auto; }
+  .status { display: flex; align-items: center; gap: 8px; white-space: normal; }
+  .status:has(.dot.off) { padding: 5px 12px; border-radius: 8px; background: #3b1a17; color: #ffc9c1; font-weight: 600; }
+
+  /* 操作台：开始 / 停止、讲了多久、声音大小 */
+  .deck { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px 22px; margin: 18px 0 0; padding: 18px 20px; background: var(--panel); border-radius: 14px; }
+  #toggleBtn { min-width: 148px; min-height: 50px; font-size: 16.5px; border-radius: 11px; }
+  #toggleBtn.listening { background: transparent; border-color: #5a3a37; color: #ffb3a9; }
+  #toggleBtn.listening::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: var(--live); }
+  #toggleBtn.listening:hover { border-color: var(--live); }
+  .now { min-width: 0; }
+  .nowline { display: flex; align-items: baseline; gap: 12px; font-size: 14.5px; }
+  #clock { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+  #clock[hidden] { display: none; }
+  #recStatus { min-width: 0; }
+  .meter { position: relative; max-width: 480px; height: 6px; margin-top: 9px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+  .meter .bar { position: absolute; inset: 0; background: var(--ok); transform: scaleX(0); transform-origin: left; will-change: transform; }
+  .meter .bar.hot { background: var(--live); }
+  .meter .bar.low { background: var(--warn); }
+  .meter-text { margin-top: 6px; }
+  body:not(.on) .meter, body:not(.on) .meter-text, body.nometer .meter { display: none; } /* Chrome 自带识别自己开麦克风，这里看不到声音大小 */
+
+  .note { display: none; border-radius: 11px; padding: 12px 15px; margin-top: 12px; font-size: 14px; line-height: 1.6; }
+  #warning, #displayNet { background: #332914; color: #f7cd83; }
+  #warning.good { background: #14302a; color: #9fe8c9; }
+  #displayNet { display: none; padding: 9px 12px; margin: 10px 0 0; border-radius: 9px; font-size: 13.5px; line-height: 1.6; }
+  #displayNet b { color: #ffe0a6; }
+  /* 主翻译引擎额度用完 / key 不对（4.10）、Azure 不让用了（4.14）：一直显示，恢复了才消失 */
+  #engineAlert, #asrAlert { background: #3b1a17; color: #ffc9c1; }
+  #engineAlert strong, #asrAlert strong { color: #fff; }
+  #asrAlert.calm { background: #332914; color: #f7cd83; }
+  #asrAlert.calm strong { color: #ffe0a6; }
+  #asrAlert .act { display: flex; align-items: center; gap: 13px; margin: 9px 0 7px; }
+  #asrAlert button { flex: none; background: #fff; border-color: transparent; color: #2a0f0c; }
+  /* 开始前的检查（4.14）：识别、翻译能不能用 */
+  .checks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-top: 5px; }
+  .checks .dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; vertical-align: 1px; }
+  .checks .bad { color: #ffb3a9; }
+  .checks .wide { flex-basis: 100%; }
+  .checks .low { color: var(--warn); }
+  .checks button { min-height: 0; padding: 0; border: 0; background: none; font-size: 13px; font-weight: 500; line-height: 1.6; text-decoration: underline var(--muted); text-underline-offset: 3px; }
+  body.on .checks { display: none; }
+
+  /* 宽屏两栏：左边是讲道时一直要看的，右边是开始前要选的；窄屏一栏，开始前要选的在前面，识别的时候字幕在前面 */
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; margin-top: 26px; align-items: start; }
+  body:not(.on) .c-side { order: -1; }
+  @media (min-width: 1000px) {
+    .cols { grid-template-columns: minmax(0, 1fr) 336px; gap: 44px; }
+    body:not(.on) .c-side { order: 0; }
+  }
+
+  /* 中文和字幕左右对照，像中西对照圣经：左边讲员说的，右边大屏上的 */
+  .pair, .entry { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; }
+  .pair { padding-bottom: 9px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .pair span:first-child { grid-column: 2; }
+  .pair .r { display: flex; justify-content: space-between; gap: 12px; }
+  .live { padding: 13px 0 13px 66px; min-height: 58px; font-size: 19px; line-height: 1.6; border-bottom: 1px solid var(--line); }
+  .live .pending { color: var(--muted); }
+  /* 没有在识别：不占地方；在识别、还没有人说话：一个慢慢闪的光标，和大屏上的一样 */
+  body:not(.on) .live:empty { display: none; }
+  .live:empty::before { content: ''; display: inline-block; width: 2px; height: 1.1em; margin-top: 6px; border-radius: 1px; background: var(--muted); animation: caret 2.4s ease-in-out infinite; }
+  @keyframes caret { 0%, 100% { opacity: .85; } 50% { opacity: .15; } }
+  .log { max-height: max(340px, calc(100vh - 372px)); padding-bottom: 26px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  .log.long { -webkit-mask: linear-gradient(#000 calc(100% - 44px), transparent); mask: linear-gradient(#000 calc(100% - 44px), transparent); }
+  .entry { padding: 12px 0; border-bottom: 1px solid #1d2324; }
+  .entry:last-child { border-bottom: 0; }
+  .entry time { padding-top: 3px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .entry > * { min-width: 0; }
+  .entry .zh, .entry .es { font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; }
+  .entry .meta { margin-top: 2px; font-size: 13px; color: var(--muted); }
+  .entry .meta:empty { display: none; }
+  .entry .meta .warn { color: var(--warn); }
+  .entry .fix { text-decoration: underline 1.5px var(--accent); text-underline-offset: 4px; cursor: help; }
+  .entry .ref { margin-left: 4px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .entry.pending .es, .entry.skipped, .entry.duplicate { color: var(--muted); }
+  .entry.skipped .meta, .entry.duplicate .meta { margin-top: 3px; }
+  .entry.failed .es { color: var(--live); }
+  .empty { padding: 26px 0 0 66px; color: var(--muted); line-height: 1.8; max-width: 40em; }
+  @media (max-width: 640px) {
+    .deck { grid-template-columns: 1fr auto; }
+    .now { grid-column: 1 / -1; order: 3; }
+    .pair { display: none; }
+    .live, .empty { padding-left: 0; }
+    .live { border-top: 1px solid var(--line); }
+    .entry { grid-template-columns: 44px minmax(0, 1fr); column-gap: 12px; }
+    .entry > * { grid-column: 2; }
+    .entry time { grid-column: 1; }
+    .entry.shown .es { color: var(--accent); }
+    .log { max-height: none; }
+    .log.long { -webkit-mask: none; mask: none; }
+  }
+  .foot { padding-top: 16px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+
+  .c-side section { padding: 18px 0; border-top: 1px solid var(--line); }
+  .c-side section:first-child { padding-top: 0; border-top: 0; }
+  .c-side .hint { margin-top: 9px; }
+  .c-side h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 11px; }
+  .c-side h2 span { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .passage { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 8px; }
+  #passageText { min-height: 1.6em; }
+  #passageText b, #booksText b { color: var(--ok); font-weight: 600; }
+  #passageText.bad { color: var(--warn); }
+  .settings { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px 14px; align-items: center; }
+  .settings label { font-size: 13.5px; color: var(--muted); }
+  /* 连着的每一块大屏（4.11）：可以单独调字号、换屏幕、标出来是哪一块 */
+  #displayList:empty { display: none; }
+  .dl-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .dl-row:first-child { padding-top: 0; border-top: 0; }
+  .dl-name { font-weight: 600; margin-right: 4px; }
+  .dl-meta { color: var(--muted); font-size: 13px; }
+  .dl-row::after { content: ''; flex-basis: 100%; order: 1; height: 0; }
+  .dl-row button { order: 2; min-height: 30px; padding: 0 11px; font-size: 13px; font-weight: 500; border-radius: 7px; }
+  .dl-meta.slow { color: var(--warn); }
+  .dl-meta.good { color: var(--ok); }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .c-side .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .c-side .row .hint { margin-top: 0; }
+  .saved { font-size: 13px; color: var(--ok) !important; }
+  textarea { min-height: 130px; resize: vertical; }
+  .ms-status .ok { color: var(--ok); }
+  .ms-status .warn { color: var(--warn); }
+  .ms-pos { display: none; margin-top: 10px; padding-left: 12px; border-left: 2px solid var(--line); font-size: 14px; line-height: 1.6; }
+  .ms-pos .tag { color: var(--muted); margin-right: 8px; }
+  .ms-pos .tag.on { color: var(--ok); }
+  .filebtn { font-size: 14px; text-decoration: underline var(--muted); text-underline-offset: 3px; cursor: pointer; }
+  #more { padding-top: 16px; border-top: 1px solid var(--line); }
+  #more > summary { font-size: 14px; font-weight: 650; }
+  #more > summary .on { color: var(--ok); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  #more[open] > summary { margin-bottom: 14px; }
+  .block + .block { margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>讲道翻译控制端</h1>
+    <span class="status"><span class="dot" id="wsDot"></span><span id="wsText">正在连接服务器…</span></span>
+    <a href="./">首页</a>
+  </header>
+
+  <div class="deck">
+    <button id="toggleBtn" class="primary" type="button" title="只在一台电脑上点；其他设备打开这一页只会看到记录">开始识别</button>
+    <div class="now">
+      <div class="nowline"><span id="clock" hidden></span><span id="recStatus" role="status">讲道开始前点一下。只在接着讲员声音的这台电脑上点。</span></div>
+      <div class="checks hint" id="checks"></div>
+      <div class="meter" title="讲员正常讲话时，能跳到一半左右就对了"><div class="bar" id="meterBar"></div></div>
+      <div class="meter-text hint" id="meterText"></div>
+    </div>
+    <button id="clearBtn" type="button" title="唱诗、祷告、报告前可以先清空">清空大屏</button>
+  </div>
+  <div class="note" id="asrAlert" role="alert"></div>
+  <div class="note" id="engineAlert" role="alert"></div>
+  <div class="note" id="warning" role="alert"></div>
+
+  <div class="cols">
+    <main class="c-live">
+      <div class="pair"><span>讲员说的</span><span class="r">大屏上的字幕<span id="countText"></span></span></div>
+      <div class="live" id="liveText"></div>
+      <div class="log" id="log"><div class="empty">讲员说的话会一句一句出现在这里：左边是中文，右边是大屏上的字幕。改正过的识别错字，下面画着线。</div></div>
+      <footer class="foot"><div id="usageText"></div><div id="engineText"></div></footer>
+    </main>
+
+    <aside class="c-side">
+      <section>
+        <h2>今天的经文</h2>
+        <div class="passage">
+          <select id="bookSel" aria-label="书卷"><option value="">没选（系统自己认）</option></select>
+          <input id="verseInput" type="text" placeholder="6:1-16" aria-label="章节，可以不填" title="章节，可以不填：6、6-8、6:1-16、6:1-7:25" autocomplete="off" />
+        </div>
+        <div class="hint" id="passageText"></div>
+        <div class="hint" id="booksText"></div>
+      </section>
+
+      <section>
+        <h2>声音 <span id="asrNote"></span></h2>
+        <div class="settings">
+          <label for="micSel">来源</label>
+          <select id="micSel"><option value="">系统默认麦克风</option></select>
+          <label for="chanSel">声道</label>
+          <select id="chanSel">
+            <option value="1">第 1 路（左声道）</option>
+            <option value="2">第 2 路（右声道）</option>
+            <option value="mix">两路混合</option>
+          </select>
+        </div>
+      </section>
+
+      <section>
+        <h2>大屏 <span id="displayCount"></span></h2>
+        <div id="displayList" aria-label="连着的大屏"></div>
+        <div id="displayNet" role="status"></div>
+        <div class="btns">
+          <button id="fullBtn" type="button" title="整块屏幕显示字幕，给两侧专门放字幕的大屏用；放在这台服务器电脑的第二个屏幕上">打开全屏字幕</button>
+          <button id="overlayBtn" type="button" title="半透明、可以调透明度、永远在最上层的字幕条，和 PPT 一起投到大屏上">打开字幕浮窗</button>
+        </div>
+        <div class="hint" id="fullText"></div>
+        <div class="hint" id="overlayText"></div>
+        <div class="hint">别的电脑打开：<span id="displayLinks"></span></div>
+      </section>
+
+      <details id="more">
+        <summary>更多设置<span class="on" id="moreNote"></span></summary>
+        <div class="block">
+          <div class="settings">
+            <label for="engineSel">识别引擎</label>
+            <select id="engineSel">
+              <option value="azure">Azure 语音识别（推荐）</option>
+              <option value="chrome">Chrome 自带识别（免费，备用）</option>
+            </select>
+            <label for="mixedSel">讲员的语言</label>
+            <select id="mixedSel">
+              <option value="off">只说中文</option>
+              <option value="always">中文里夹着西班牙语（每一句都听声音）</option>
+              <option value="auto">偶尔夹一句西班牙语</option>
+            </select>
+          </div>
+          <div class="hint" id="engineHint"></div>
+          <div class="hint" id="mixedHint"></div>
+        </div>
+
+        <div class="block">
+          <h2>今天的题目、人名、术语 <span id="savedText" class="saved"></span></h2>
+          <textarea id="sermonInfo" aria-label="今天的题目、人名、术语" placeholder="题目：你靠着你这能力去&#10;讲员：王牧师&#10;&#10;今天会出现、术语表里没有的人名和术语，一行一个：&#10;王牧师=pastor Wang&#10;青田=Qingtian"></textarea>
+          <div class="row">
+            <button id="saveInfoBtn" type="button">保存</button>
+            <span class="hint">写成 <code>中文=Español</code> 的行，今天一定按它翻。</span>
+          </div>
+        </div>
+
+        <div class="block">
+          <h2>讲章 <span id="msSaved" class="saved"></span></h2>
+          <textarea id="manuscript" aria-label="讲章" placeholder="有讲员的讲章时，把全文贴在这里（简体）。&#10;系统会跟上讲员讲到哪里，人名、经文、术语翻得更准；翻译的永远是讲员实际说的话。"></textarea>
+          <div class="row">
+            <button id="saveMsBtn" type="button">保存讲章</button>
+            <button id="clearMsBtn" type="button">清除讲章</button>
+            <label class="filebtn">读入 .txt 文件<input type="file" id="msFile" accept=".txt,.md,text/plain" hidden /></label>
+          </div>
+          <div class="ms-status hint" id="msStatus">还没有讲章。</div>
+          <div class="ms-pos" id="msPos"></div>
+        </div>
+      </details>
+    </aside>
+  </div>
+</div>
+
+<script src="asr-client.js"></script>
+<script src="azure-asr.js"></script>
+<script src="pcm-tap.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const toggleBtn = $('toggleBtn');
+  const wsDot = $('wsDot');
+  const wsText = $('wsText');
+  const recStatus = $('recStatus');
+  const warning = $('warning');
+  const liveText = $('liveText');
+  const logEl = $('log');
+  const sermonInfoEl = $('sermonInfo');
+  const manuscriptEl = $('manuscript');
+
+  const sessionId = Math.random().toString(36).slice(2, 10);
+
+  // ================= 与服务器的连接（断线自动重连） =================
+  let ws = null;
+  let lastMsgAt = 0;
+  let reconnectDelay = 1000;
+  const outbox = []; // 断线期间的"整句"先存着，重连后补发
+  let pendingInterim = null; // 断线期间只保留最新的一条中间结果
+
+  function connect() {
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${proto}://${location.host}`);
+    ws.onopen = () => {
+      reconnectDelay = 1000;
+      lastMsgAt = Date.now();
+      wsDot.className = 'dot on';
+      wsText.textContent = '已连接服务器';
+      ws.send(JSON.stringify({ type: 'register', role: 'capture', sessionId }));
+      // 正在识别、选的是中西文混合：重新告诉服务器（服务器中途重启过的话，它回到了"只说中文"）
+      if (listening && current && current.mixedMode && current.mixedMode !== 'off') ws.send(JSON.stringify({ type: 'mixed', mode: current.mixedMode }));
+      while (outbox.length) ws.send(JSON.stringify(outbox.shift()));
+      if (pendingInterim) {
+        ws.send(JSON.stringify(pendingInterim));
+        pendingInterim = null;
+      }
+    };
+    ws.onmessage = (event) => {
+      lastMsgAt = Date.now();
+      let msg;
+      try { msg = JSON.parse(event.data); } catch { return; }
+      handleServerMessage(msg);
+    };
+    ws.onclose = () => {
+      wsDot.className = 'dot off';
+      wsText.textContent = '和服务器断开了，正在重连…';
+      setTimeout(connect, reconnectDelay);
+      reconnectDelay = Math.min(reconnectDelay * 2, 4000); // 局域网里重连很便宜：最多隔 4 秒试一次，服务器重启后字幕很快就回来
+    };
+    ws.onerror = () => {};
+  }
+  // 服务器每 10 秒发一次心跳；25 秒都没收到任何消息 → 连接其实已经断了，主动重连
+  setInterval(() => {
+    if (ws && ws.readyState === WebSocket.OPEN && Date.now() - lastMsgAt > 25000) ws.close();
+  }, 5000);
+  connect();
+
+  function sendAsr(msg) {
+    // at（4.11.1）：这条识别结果是什么时候出来的。断线期间攒着、重连后补发的整句，服务器看得出晚了多久，
+    // 大屏就把它们直接整块显示，不会再"一下子涌出来一大片"
+    const payload = { type: 'asr', sessionId, ...msg, at: Date.now() };
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    } else if (msg.final) {
+      outbox.push(payload);
+      if (outbox.length > 50) outbox.shift();
+      pendingInterim = null;
+    } else {
+      pendingInterim = payload;
+    }
+  }
+
+  /** 一包声音（二进制，见 pcm-tap.js）：连着服务器才发，断线期间的不补 */
+  function sendAudio(buf) {
+    if (ws && ws.readyState === WebSocket.OPEN && ws.bufferedAmount < 2000000) ws.send(buf);
+  }
+  function sendJson(payload) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+  }
+
+  // ================= 服务器发来的消息 =================
+  const entries = new Map(); // id -> DOM
+  let captionCount = 0;
+
+  function handleServerMessage(msg) {
+    if (msg.boot && msg.id) msg.id = `${msg.boot}:${msg.id}`; // 服务器重启后编号会从 1 开始，加上启动编号区分
+    switch (msg.type) {
+      case 'status':
+        $('engineText').textContent = engineLine(msg);
+        $('displayCount').textContent = msg.displays ? `连着 ${msg.displays} 块` : '还没有连上';
+        renderDisplayList(msg.displayList || []);
+        renderDisplayLinks(msg.lan || []);
+        if (document.activeElement !== sermonInfoEl && sermonInfoEl.dataset.dirty !== '1') sermonInfoEl.value = msg.sermonInfo || '';
+        // 今日讲道信息还是好几天前的：在旁边提醒一下（忘了换的话，系统会一直按上一周的经文纠错）
+        if (sermonInfoEl.dataset.dirty !== '1') {
+          const days = Number(msg.sermonInfoAgeDays) || 0;
+          const stale = Boolean(msg.sermonInfo && msg.sermonInfo.trim()) && days >= 3;
+          const tag = $('savedText');
+          if (stale) {
+            tag.textContent = `⚠ 这是 ${days} 天前保存的：今天讲的不是这一段的话，请改成今天的，或者清空再保存`;
+            tag.style.color = 'var(--warn)';
+          } else if (tag.textContent.startsWith('⚠ 这是')) {
+            tag.textContent = '';
+            tag.style.color = '';
+          }
+        }
+        renderManuscriptStatus(msg.manuscript);
+        applyAsrConfig(msg.asr);
+        renderEngineTrouble(msg.engineTrouble);
+        renderChecks(msg.checks, msg.azureFree, msg.engineTrouble);
+        renderPassage(msg.passage);
+        renderBooks(msg.hotBooks || [], msg.passages || [], msg.passage || {});
+        renderMoreNote(msg);
+        renderUsage(msg.usage);
+        displayNet = msg.displayNet || null;
+        renderDisplayNet();
+        break;
+      case 'denied': // 这台电脑不能当控制端（服务器的 .env 里写了 CONTROL_LOCAL_ONLY=on）
+        wsDot.className = 'dot off';
+        wsText.textContent = msg.message;
+        $('toggleBtn').disabled = true;
+        $('clearBtn').disabled = true;
+        break;
+      case 'manuscript-text':
+        if (manuscriptEl.dataset.dirty !== '1') manuscriptEl.value = msg.text || '';
+        break;
+      case 'manuscript-pos':
+        renderManuscriptPos(msg.pos);
+        break;
+      case 'segment':
+        upsertEntry(msg.id, { zhRaw: msg.zhRaw, zh: msg.zh, corrections: msg.corrections, bible: msg.bible, heard: msg.heard, audioOnly: msg.audioOnly, state: 'pending' });
+        break;
+      case 'caption':
+        captionCount++;
+        $('countText').textContent = `${captionCount} 条`;
+        upsertEntry(msg.id, { ...msg, state: 'shown' });
+        settleLive();
+        break;
+      case 'segment-skipped':
+        upsertEntry(msg.id, { state: msg.status === 'failed' ? 'failed' : msg.status === 'duplicate' ? 'duplicate' : 'skipped', error: msg.error });
+        settleLive();
+        break;
+      case 'warning':
+        showWarning(msg.message, msg.good);
+        break;
+      default:
+        break;
+    }
+  }
+
+  function renderDisplayLinks(lan) {
+    const box = $('displayLinks');
+    box.textContent = '';
+    const local = /^(localhost|127\.|\[?::1)/.test(location.hostname);
+    const urls = [...(local ? [] : [`${location.origin}/display.html`]), ...lan.map((u) => `${u}/display.html`)];
+    [...new Set(urls.length ? urls : [`${location.origin}/display.html`])].forEach((u, i) => {
+      if (i) box.append('  ');
+      const a = document.createElement('a');
+      a.href = u;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = u.replace(/^https?:\/\//, '');
+      box.append(a);
+    });
+  }
+
+  // 主翻译引擎额度用完 / key 不对（4.10）：一直显示在最上面，直到它恢复（服务器发来的状态里没有了就去掉）
+  function renderEngineTrouble(t) {
+    const el = $('engineAlert');
+    if (!t) {
+      el.style.display = 'none';
+      el.textContent = '';
+      return;
+    }
+    if (warning.classList.contains('good')) warning.style.display = 'none'; // 上面还写着"恢复了"，又不行了
+    const since = new Date(t.since).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const pay = PAY[t.engine] || PAY.other;
+    const engine = escapeHtml(engineLabel(t.engine));
+    const fallback = escapeHtml(engineLabel(t.fallback));
+    // fallback 是空的（4.14）：没有备用引擎、或者备用引擎也翻不了，字幕已经停了
+    const now = fallback ? `现在的字幕全是 ${fallback} 翻的。${fallback} 只会照着识别出来的字翻，不会根据上下文改正识别错的人名、经文用语，字幕会差很多。` : '<strong>现在没有字幕</strong>：没有别的翻译引擎可以顶上。';
+    const what = `<strong>⚠ ${{ quota: `${engine} 的额度用完了`, model: `${engine} 找不到现在用的模型，多半是停用了` }[t.kind] || `${engine} 的 API key 不能用了`}</strong>（${since} 开始），${now}`;
+    const todo = {
+      quota: `请马上用手机或电脑打开 ${pay.where}充值${pay.tip}。付款后几分钟内会自动恢复，不用重启。`,
+      model: `请在 .env 里把 ${pay.model} 换成现在有的型号，然后重启服务器。`,
+    }[t.kind] || `请检查 .env 里的 ${pay.key}，改好后重启服务器。`;
+    const detail = t.kind === 'quota' ? '' : escapeHtml(t.message || '');
+    const count = fallback && t.fallbacks > 1 ? `已经有 ${t.fallbacks} 段是 ${fallback} 翻的。` : '';
+    el.innerHTML = `${what}<br>${todo}${detail || count ? `<br><span style="opacity:.75">${detail}${count}</span>` : ''}`;
+    el.style.display = 'block';
+  }
+
+  /** 开始前的检查（4.14）：识别、翻译、备用翻译能不能用。c = { running, at, items: [{ name, ok, ms, error }] }；free = Azure 免费层这个月用了几小时 */
+  function renderChecks(c, free, trouble) {
+    const el = $('checks');
+    const sig = JSON.stringify([c, free, trouble && trouble.engine]);
+    if (sig === renderChecks.sig) return; // 没变就不重画（正要点按钮时按钮不会被换掉）
+    renderChecks.sig = sig;
+    el.textContent = '';
+    if (!c) return;
+    if (!c.items.length) { el.textContent = '正在检查识别和翻译能不能用…'; return; }
+    const put = (cls, ...parts) => { const x = document.createElement('span'); if (cls) x.className = cls; x.append(...parts); el.append(x); return x; };
+    const light = (ok) => Object.assign(document.createElement('span'), { className: `dot ${ok ? 'on' : 'off'}` });
+    // 全都连不上：不是哪一家的问题，是这台电脑上不了网。说一句就够了
+    const offline = c.items.length > 1 && c.items.every((x) => !x.ok && /网络不通|连不上|没有回应/.test(x.error));
+    if (offline) put('bad wide', light(false), `这台电脑现在上不了网：${c.items.map((x) => engineLabel(x.name)).join('、')} 都连不上。检查网线或者 Wi-Fi，接好以后会自己再试`);
+    for (const it of offline ? [] : c.items) {
+      const dot = light(it.ok);
+      const why = it.ok || (trouble && trouble.engine === it.name) ? '' : `：${it.error}`; // 原因红条里写着的，这里不用再说一遍
+      put(it.ok ? '' : why ? 'bad wide' : 'bad', dot, it.ok ? engineLabel(it.name) : `${engineLabel(it.name)} 现在不能用${why}`).title = it.ok ? `${(it.ms / 1000).toFixed(1)} 秒有回应` : '';
+    }
+    if (c.items.every((x) => x.ok)) put('', '都能用').title = `${new Date(c.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })} 检查过`;
+    else {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.disabled = c.running;
+      b.textContent = c.running ? '正在检查…' : '再检查一次';
+      b.onclick = () => sendJson({ type: 'check' });
+      el.append(b);
+    }
+    // Azure 免费层每月 5 小时：剩下的不够讲一场了就说出来
+    if (free && free.hours >= free.free - 1.6) {
+      const left = free.hours >= free.free ? `Azure 免费层每月 ${free.free} 小时，这个月多半已经用完了，今天可能认不出字` : `Azure 免费层这个月用了约 ${free.hours} 小时，一共只有 ${free.free} 小时，今天可能讲到一半就停`;
+      put('low wide', `${left}。在 Azure 网页上把定价层改成标准层 S0（约 1 美元一小时）就没有限制`);
+    }
+  }
+
+  // 额度用完了到哪里充值、key 写在 .env 的哪一项
+  const AUTO = '，最好打开<strong>自动充值（auto-reload）</strong>，以后就不会在讲道中间停掉';
+  const PAY = {
+    gemini: { where: 'Google AI Studio 的 Billing（结算）页面', tip: AUTO, key: 'GEMINI_API_KEY', model: 'GEMINI_MODEL' },
+    claude: { where: 'Claude Console 的 Billing（结算）页面', tip: AUTO, key: 'ANTHROPIC_API_KEY', model: 'CLAUDE_MODEL' },
+    openai: { where: 'OPENAI_BASE_URL 那一家的结算页面', tip: '', key: 'OPENAI_API_KEY', model: 'OPENAI_MODEL' },
+    deepl: { where: 'DeepL 的账户页面', tip: '（或者升级套餐）', key: 'DEEPL_API_KEY', model: '模型' },
+    other: { where: '这个翻译引擎的结算页面', tip: '', key: 'API key', model: '模型' },
+  };
+  const engineLabel = (n) => ({ azure: 'Azure', gemini: 'Gemini', deepl: 'DeepL', claude: 'Claude', anthropic: 'Claude', openai: 'OpenAI' }[String(n || '').toLowerCase()] || String(n || ''));
+
+  // 大屏的网络（4.10.1）：最近 30 分钟断过线、或者字幕到大屏很慢时，一直显示在"大屏"那一栏
+  // （以前只闪几次黄色提醒，大家以为是翻译把句子跳过了）
+  let displayNet = null;
+  function renderDisplayNet() {
+    const el = $('displayNet');
+    const now = Date.now();
+    const drops = ((displayNet && displayNet.drops) || []).filter((d) => now - d.from < 30 * 60000);
+    const median = (displayNet && displayNet.medianMs) || 0;
+    const parts = [];
+    if (drops.length) {
+      const last = drops[drops.length - 1];
+      const at = new Date(last.from).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+      const longest = Math.max(...drops.map((d) => d.gapMs));
+      parts.push(`⚠ 大屏的网络不稳定：最近 30 分钟断线 <b>${drops.length} 次</b>（最近一次 ${at}，大屏空白了 ${Math.max(1, Math.round(last.gapMs / 1000))} 秒${drops.length > 1 && longest > last.gapMs ? `；最长一次 ${Math.round(longest / 1000)} 秒` : ''}）。断线期间的字幕，重连后会自动补上。`);
+    }
+    if (median > 0) parts.push(`${drops.length ? '' : '⚠ '}字幕到大屏要晚 <b>${(median / 1000).toFixed(1)} 秒</b>左右（正常不到 0.2 秒）。`);
+    if (!parts.length) {
+      el.style.display = 'none';
+      el.textContent = '';
+      return;
+    }
+    parts.push('原因多半是接大屏的那台电脑 Wi-Fi 不好：最好插网线。');
+    el.innerHTML = parts.join('');
+    el.style.display = 'block';
+  }
+  setInterval(renderDisplayNet, 30000);
+
+  const engineNames = (t) => String(t || '').replace(/gemini/gi, 'Gemini').replace(/deepl/gi, 'DeepL').replace(/claude/gi, 'Claude').replace(/openai/gi, 'OpenAI').replace(/mock/gi, '模拟翻译');
+  /** 最上面那一行小字：版本、翻译引擎、西语圣经，和合本、标点模型有没有准备好 */
+  function engineLine(msg) {
+    const parts = [
+      msg.version ? `版本 ${msg.version}` : '',
+      `翻译：${engineNames(msg.translator)}`,
+      msg.spanishBible ? `西语圣经：${msg.spanishBible}` : '',
+      msg.bible === 'ready' ? '和合本已载入' : msg.bible === 'loading' ? '和合本载入中…' : '',
+      msg.punctuation ? '标点模型已启用' : '没有装标点模型',
+      msg.scripture ? `已贴经文 ${msg.scripture} 字` : '',
+    ];
+    return parts.filter(Boolean).join('，');
+  }
+
+  // ================= 今天的经文（4.13）：选了书卷，这卷书的人名地名从第一句起就认得准 =================
+  // 书卷 → 有几章（写错章节时提醒）
+  const BOOKS = Object.fromEntries('创世记 50，出埃及记 40，利未记 27，民数记 36，申命记 34，约书亚记 24，士师记 21，路得记 4，撒母耳记上 31，撒母耳记下 24，列王纪上 22，列王纪下 25，历代志上 29，历代志下 36，以斯拉记 10，尼希米记 13，以斯帖记 10，约伯记 42，诗篇 150，箴言 31，传道书 12，雅歌 8，以赛亚书 66，耶利米书 52，耶利米哀歌 5，以西结书 48，但以理书 12，何西阿书 14，约珥书 3，阿摩司书 9，俄巴底亚书 1，约拿书 4，弥迦书 7，那鸿书 3，哈巴谷书 3，西番雅书 3，哈该书 2，撒迦利亚书 14，玛拉基书 4，马太福音 28，马可福音 16，路加福音 24，约翰福音 21，使徒行传 28，罗马书 16，哥林多前书 16，哥林多后书 13，加拉太书 6，以弗所书 6，腓立比书 4，歌罗西书 4，帖撒罗尼迦前书 5，帖撒罗尼迦后书 3，提摩太前书 6，提摩太后书 4，提多书 3，腓利门书 1，希伯来书 13，雅各书 5，彼得前书 5，彼得后书 3，约翰一书 5，约翰二书 1，约翰三书 1，犹大书 1，启示录 22'
+    .split('，').map((x) => x.split(' ')));
+  const bookSel = $('bookSel');
+  const verseInput = $('verseInput');
+  for (const [label, from, to] of [['旧约', 0, 39], ['新约', 39, 66]]) {
+    const g = document.createElement('optgroup');
+    g.label = label;
+    for (const name of Object.keys(BOOKS).slice(from, to)) g.append(new Option(name, name));
+    bookSel.append(g);
+  }
+  let passageSent = null; // 刚发给服务器、还没收到回音的那一次：这期间收到的旧状态不要把选择改回去
+  function sendPassage() {
+    const book = bookSel.value;
+    if (!book) verseInput.value = '';
+    verseInput.disabled = !book;
+    const spec = verseInput.value.trim();
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      $('passageText').textContent = '没连上服务器，没保存';
+      $('passageText').className = 'hint bad';
+      return;
+    }
+    passageSent = { book, spec, at: Date.now() };
+    ws.send(JSON.stringify({ type: 'sermon-passage', book, spec }));
+  }
+  bookSel.addEventListener('change', () => { verseInput.value = ''; sendPassage(); if (bookSel.value) verseInput.focus(); });
+  verseInput.addEventListener('change', sendPassage);
+  verseInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') verseInput.blur(); });
+
+  function renderPassage(p) {
+    if (!p) return; // 旧版服务器没有这一项
+    if (passageSent && (passageSent.book === p.book && passageSent.spec === p.spec ? true : Date.now() - passageSent.at > 3000)) passageSent = null;
+    if (!passageSent) {
+      if (document.activeElement !== bookSel) bookSel.value = BOOKS[p.book] ? p.book : '';
+      if (document.activeElement !== verseInput) verseInput.value = p.spec || '';
+      verseInput.disabled = !p.book;
+    }
+    const el = $('passageText');
+    el.className = 'hint';
+    if (!p.book) el.textContent = '选了书卷，这卷书里的人名地名、经文从第一句起就认得更准。章节可以不填。';
+    else if (p.spec && !p.found) {
+      el.className = 'hint bad';
+      el.textContent = `找不到 ${p.book} ${p.spec}：${p.book}有 ${BOOKS[p.book]} 章。写法比如 6、6-8、6:1-16、6:1-7:25。`;
+    } else if (p.spec && p.ageDays >= 3) {
+      el.className = 'hint bad';
+      el.textContent = `${p.found} 是 ${p.ageDays} 天前选的：今天讲别的章节的话请改一下。`;
+    } else el.innerHTML = `已选 <b>${escapeHtml(p.found || p.book)}</b>${p.spec ? '' : '，整个系列都不用再选'}`;
+  }
+
+  // 讲道里听到的书卷和经文（4.10、4.12）：提到了好几次、念经文时系统自己认出来的
+  function renderBooks(books, passages, chosen) {
+    const heard = [...books.filter((b) => b !== chosen.book && !passages.some((p) => p.startsWith(b))), ...passages.filter((p) => p !== chosen.found)];
+    $('booksText').innerHTML = heard.length ? `讲道里听到的：<b>${heard.map(escapeHtml).join('、')}</b>` : '';
+  }
+
+  /** "更多设置"收起来的时候，里面有东西在起作用的话写在标题旁边，免得忘了 */
+  function renderMoreNote(msg) {
+    const on = [
+      msg.asr && msg.asr.mixed && msg.asr.mixed.mode !== 'off' ? '中西文混合' : '',
+      msg.sermonInfo && msg.sermonInfo.trim() ? '有讲道信息' : '',
+      msg.manuscript && msg.manuscript.active ? '有讲章' : '',
+      engineSel.value === 'chrome' ? '用 Chrome 自带识别' : '',
+    ].filter(Boolean);
+    $('moreNote').textContent = on.length ? `（${on.join('、')}）` : '';
+  }
+
+  // 主翻译引擎这次开机以来用了多少（Gemini）：方便对照 AI Studio 的账单，估计每场讲道花多少
+  function renderUsage(u) {
+    const el = $('usageText');
+    if (!el) return;
+    if (!u || !u.requests || !u.captions) {
+      el.textContent = '';
+      return;
+    }
+    const tok = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(2)} 百万` : n >= 1e4 ? `${(n / 1e4).toFixed(1)} 万` : String(n));
+    // 4.12：按官网标价估算花了多少（价钱会变，以账单为准）；每条字幕几次请求（提前翻译没用上的也算钱）
+    const cost = typeof u.cost === 'number' ? `${u.cost < 0.01 ? '，不到 0.01' : `，大约 ${u.cost.toFixed(2)}`} 美元` : '';
+    const per = u.captions ? `（每条字幕 ${(u.requests / u.captions).toFixed(1)} 次）` : '';
+    el.textContent = `${engineLabel(u.name)} 这次开机以来${cost}：${u.requests} 次请求${per}`;
+    el.title = `输入 ${tok(u.inputTokens)}、输出 ${tok(u.outputTokens)} token。按官网标价估算，以账单为准`;
+  }
+
+  // 更要紧的提醒（翻译失败、字幕没上大屏）显示期间，不让一般的提醒（改用备用引擎）把它盖掉
+  function showWarning(text, good = false) {
+    const urgent = /翻译失败/.test(text);
+    const now = Date.now();
+    if (!urgent && !good && showWarning.urgentUntil && now < showWarning.urgentUntil) return;
+    showWarning.urgentUntil = urgent ? now + 12000 : 0;
+    warning.textContent = engineNames(text);
+    warning.className = `note${good ? ' good' : ''}`;
+    warning.style.display = 'block';
+    clearTimeout(showWarning.t);
+    showWarning.t = setTimeout(() => { warning.style.display = 'none'; }, good ? 7000 : 12000);
+  }
+
+  let newestEntry = null;
+  function upsertEntry(id, data) {
+    let e = entries.get(id);
+    if (!e) {
+      if (logEl.querySelector('.empty')) logEl.textContent = '';
+      const el = document.createElement('div');
+      const part = (tag, cls) => { const x = document.createElement(tag); x.className = cls; el.append(x); return x; };
+      e = { el, time: part('time', ''), zh: part('div', 'zh'), data: {}, at: new Date() };
+      const right = part('div', 'right'); // 字幕，下面是说明（平时没有）
+      e.es = document.createElement('div');
+      e.es.className = 'es';
+      e.meta = document.createElement('div');
+      e.meta.className = 'meta';
+      right.append(e.es, e.meta);
+      // 时间写在左边，像经文的节号；同一分钟里只写在最新的那一条上
+      const hhmm = e.at.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+      if (newestEntry && newestEntry.time.textContent === hhmm) newestEntry.time.textContent = '';
+      e.time.textContent = hhmm;
+      newestEntry = e;
+      entries.set(id, e);
+      logEl.prepend(el);
+      if (entries.size > 80) {
+        const [oldId, old] = entries.entries().next().value;
+        old.el.remove();
+        entries.delete(oldId);
+      }
+      logEl.classList.toggle('long', logEl.scrollHeight > logEl.clientHeight + 4); // 下面还有：最下面一行淡出去，不硬切
+    }
+    Object.assign(e.data, data);
+    renderEntry(id, e);
+  }
+
+  /** 中文里改正过的字：下面画线，鼠标放上去看得到原来识别成了什么。整句按经文改的（不一样的地方很长）不画 */
+  function markFixes(box, text, corrections) {
+    const spans = []; // [从, 到, 原来识别成的]
+    for (const c of corrections || []) {
+      const from = String(c.from || '');
+      const to = String(c.to || '');
+      // 纠错表里写的是一整个短语（兴起了一位史诗→兴起了一位士师）：只画不一样的那几个字，至少两个字
+      let a = 0;
+      let b = 0;
+      if (to.length > 4) {
+        const n = Math.min(from.length, to.length) - 2;
+        while (a < n && to[a] === from[a]) a++;
+        while (b < n - a && to.at(-1 - b) === from.at(-1 - b)) b++;
+      }
+      const word = to.slice(a, to.length - b);
+      if (!word || word.length > 8) continue;
+      let at = text.indexOf(to);
+      at = at >= 0 ? at + a : text.indexOf(word); // 中间补过标点的，整个短语找不到，就找改掉的那几个字
+      while (at >= 0 && spans.some(([x, y]) => at < y && at + word.length > x)) at = text.indexOf(word, at + 1);
+      if (at >= 0) spans.push([at, at + word.length, from.slice(a, from.length - b)]);
+    }
+    spans.sort((x, y) => x[0] - y[0]);
+    let done = 0;
+    for (const [x, y, from] of spans) {
+      box.append(text.slice(done, x));
+      const u = document.createElement('span');
+      u.className = 'fix';
+      u.title = `识别成了"${from}"`;
+      u.textContent = text.slice(x, y);
+      box.append(u);
+      done = y;
+    }
+    box.append(text.slice(done));
+  }
+
+  // 平时一行只有时间、中文、字幕；有不寻常的事（备用引擎翻的、翻得慢、没有上大屏）才在下面写一句
+  function renderEntry(id, { el, zh, es, meta, data, at }) {
+    el.className = `entry ${data.state}`;
+    const secs = typeof data.translateMs === 'number' ? (data.translateMs / 1000).toFixed(1) : '';
+    el.title = `#${String(id).split(':').pop()}  ${at.toLocaleTimeString('zh-CN', { hour12: false })}${secs ? `  ${engineLabel(data.provider)} 翻了 ${secs} 秒` : ''}`;
+    zh.textContent = '';
+    markFixes(zh, data.zh || data.zhRaw || (data.audioOnly ? '（没有识别出文字）' : ''), data.corrections);
+    if (data.bible) {
+      const ref = document.createElement('span');
+      ref.className = 'ref';
+      ref.textContent = data.bible;
+      zh.append(' ', ref);
+    }
+    es.textContent = data.state === 'failed' ? '翻译失败，没有上大屏' : data.es || (data.state === 'pending' ? '…' : '');
+    const notes = [];
+    const note = (text, warn = false) => notes.push([text, warn]);
+    if (data.heard) note(data.audioOnly ? '没识别出文字，翻译引擎直接听的声音' : '翻译引擎听了声音');
+    if (data.provider === 'manuscript') note('用了讲章预先翻好的');
+    if (data.fellBack) note(`${engineLabel(data.provider)} 翻的（备用）`, true);
+    if (data.state === 'shown' && data.translateMs > 3000) note(`翻了 ${secs} 秒`, true);
+    if (data.state === 'failed') note(data.error || '原因不明', true);
+    if (data.state === 'skipped') note('只有语气词，没有上大屏');
+    if (data.state === 'duplicate') note('上一条字幕已经翻过这句，没有重复上大屏');
+    meta.textContent = '';
+    notes.forEach(([text, warn], i) => {
+      const x = document.createElement('span');
+      if (warn) x.className = 'warn';
+      x.textContent = `${i ? '，' : ''}${text}`;
+      meta.append(x);
+    });
+  }
+
+  // ================= 今日讲道信息 / 大屏控制 =================
+  sermonInfoEl.addEventListener('input', () => { sermonInfoEl.dataset.dirty = '1'; $('savedText').textContent = '未保存'; $('savedText').style.color = ''; });
+  $('saveInfoBtn').addEventListener('click', () => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) { $('savedText').textContent = '没连上服务器，没保存'; return; }
+    ws.send(JSON.stringify({ type: 'sermon-info', text: sermonInfoEl.value }));
+    sermonInfoEl.dataset.dirty = '';
+    $('savedText').textContent = '已保存';
+    $('savedText').style.color = '';
+  });
+  $('clearBtn').addEventListener('click', () => {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'control', action: 'clear' }));
+  });
+
+  // 字幕浮窗、全屏字幕：请服务器在它那台电脑上打开（第一次要下载约 100MB 的程序）
+  let overlayPoll = null;
+  // full = true：全屏字幕（4.11，同一个桌面小程序，整块屏幕显示字幕）
+  function showOverlayState(st, full = false) {
+    const el = $(full ? 'fullText' : 'overlayText');
+    const what = full ? '全屏字幕' : '字幕浮窗';
+    if ((st.state === 'open' && (st.mode === 'full') === full) || (full ? st.fullConnected > 0 : st.connected > 0)) {
+      el.textContent = full
+        ? '全屏字幕已经打开，在服务器这台电脑的第二个屏幕上。放错了屏幕：点上面那一行的「换屏幕」。'
+        : '字幕浮窗已经打开，在服务器这台电脑屏幕的下方：按住字幕拖到投影的屏幕上，鼠标移上去可以调透明度、字号。';
+      return true;
+    }
+    if (st.state === 'error') {
+      el.textContent = st.message || `没能打开${what}`;
+      return true;
+    }
+    if (st.state === 'downloading' || st.state === 'unpacking') {
+      el.textContent = `第一次使用：正在下载（约 100MB，只下载这一次）${st.progress != null ? ` ${st.progress}%` : '…'}`;
+    } else {
+      el.textContent = `正在打开${what}…`;
+    }
+    return false;
+  }
+  async function openDesktopWindow(full) {
+    clearInterval(overlayPoll);
+    try {
+      const res = await fetch(`/api/overlay/open${full ? '?mode=full' : ''}`, { method: 'POST', cache: 'no-store' });
+      if (showOverlayState(await res.json(), full)) return;
+    } catch (e) {
+      $(full ? 'fullText' : 'overlayText').textContent = `连不上服务器：${e.message}`;
+      return;
+    }
+    const started = Date.now();
+    overlayPoll = setInterval(async () => {
+      try {
+        const res = await fetch('/api/overlay', { cache: 'no-store' });
+        if (showOverlayState(await res.json(), full) || Date.now() - started > 180000) clearInterval(overlayPoll);
+      } catch {
+        /* 下一次再看 */
+      }
+    }, 1000);
+  }
+  $('overlayBtn').addEventListener('click', () => openDesktopWindow(false));
+  $('fullBtn').addEventListener('click', () => openDesktopWindow(true));
+
+  // ================= 连着的每一块大屏（4.11）：单独调字号、换屏幕、标出来是哪一块 =================
+  const KIND_LABEL = { page: '大屏网页', overlay: '字幕浮窗', full: '全屏字幕' };
+  function displayCmd(id, cmd) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(JSON.stringify({ type: 'display-cmd', id, cmd }));
+  }
+  /**
+   * 这一块大屏的网络（4.11.1：服务器每 3 秒发一次心跳、大屏回一声，没有字幕时也一直在测；讲道开始前就看得出来）。
+   * 来回不到 0.3 秒算好；1 秒以上字幕会卡一阵再一起出来
+   */
+  function netText(d) {
+    if (d.ms == null) return '';
+    const s = (ms) => (ms < 1000 ? `${Math.max(0.01, ms / 1000).toFixed(2)}` : (ms / 1000).toFixed(1));
+    const worst = d.worst != null && d.worst >= Math.max(1000, d.ms * 2) ? `，最慢 ${s(d.worst)} 秒` : '';
+    if (d.q === 'bad') return `，网络很差：来回 ${s(d.ms)} 秒${worst}（字幕会卡一阵再一起出来，请插网线）`;
+    if (d.q === 'slow') return `，网络一般：来回 ${s(d.ms)} 秒${worst}`;
+    if (d.q === 'good') return `，网络好${worst ? `（偶尔卡：${worst.slice(1)}）` : ''}`;
+    return d.ms >= 1000 ? `，字幕晚 ${(d.ms / 1000).toFixed(1)} 秒到` : '';
+  }
+  // 4.11.1：网络快慢几秒就会变一次：大屏还是那几块时只改文字，不重新做按钮（正在点的按钮不会被换掉、点了没反应）
+  let dlShape = '';
+  function renderDisplayList(list) {
+    const box = $('displayList');
+    const shape = JSON.stringify(list.map((d) => [d.id, d.kind, d.app]));
+    if (shape === dlShape && box.children.length === list.length) {
+      list.forEach((d, i) => fillDisplayRow(box.children[i], d));
+      return;
+    }
+    dlShape = shape;
+    box.textContent = '';
+    for (const d of list) {
+      const row = document.createElement('div');
+      row.className = 'dl-row';
+      const name = document.createElement('span');
+      name.className = 'dl-name';
+      const meta = document.createElement('span');
+      meta.className = 'dl-meta';
+      row.append(name, meta);
+      const btn = (label, cmd, title) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.title = title;
+        b.addEventListener('click', () => displayCmd(d.id, cmd));
+        row.append(b);
+      };
+      btn('A−', 'smaller', '这一块的字小一点');
+      btn('A+', 'bigger', '这一块的字大一点');
+      if (d.kind === 'full' && d.app) btn('换屏幕', 'move', '全屏字幕换到下一个屏幕（放错屏幕时点）');
+      btn('标出来', 'identify', '在这一块屏幕中间大大地显示它是哪一个，几秒后消失');
+      fillDisplayRow(row, d);
+      box.append(row);
+    }
+  }
+  function fillDisplayRow(row, d) {
+    const name = row.querySelector('.dl-name');
+    const meta = row.querySelector('.dl-meta');
+    name.textContent = d.name ? `${d.name}（${KIND_LABEL[d.kind] || d.kind}）` : KIND_LABEL[d.kind] || d.kind;
+    const where = d.local ? '这台电脑' : d.ip || '';
+    meta.textContent = `${where}${netText(d)}`;
+    meta.classList.toggle('slow', d.q === 'bad' || (!d.q && d.ms >= 1000));
+    meta.classList.toggle('good', d.q === 'good');
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  // ================= 讲章 =================
+  function sendManuscript(text) {
+    if (!ws || ws.readyState !== WebSocket.OPEN) { $('msSaved').textContent = '没连上服务器，没保存'; return false; }
+    ws.send(JSON.stringify({ type: 'manuscript', text }));
+    manuscriptEl.dataset.dirty = '';
+    $('msSaved').textContent = text.trim() ? '已保存' : '已清除';
+    return true;
+  }
+  manuscriptEl.addEventListener('input', () => { manuscriptEl.dataset.dirty = '1'; $('msSaved').textContent = '未保存'; });
+  $('saveMsBtn').addEventListener('click', () => sendManuscript(manuscriptEl.value));
+  $('clearMsBtn').addEventListener('click', () => {
+    if (manuscriptEl.value.trim() && !confirm('清除讲章？（清除后不再跟稿，也不再按讲章纠错）')) return;
+    manuscriptEl.value = '';
+    sendManuscript('');
+  });
+  /** 记事本存的 .txt 可能是 UTF-8、UTF-16，也可能是旧的中文编码（GBK）：都认 */
+  async function readTextFile(file) {
+    const buf = new Uint8Array(await file.arrayBuffer());
+    if (buf[0] === 0xff && buf[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf);
+    if (buf[0] === 0xfe && buf[1] === 0xff) return new TextDecoder('utf-16be').decode(buf);
+    try {
+      return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+    } catch {
+      return new TextDecoder('gb18030').decode(buf);
+    }
+  }
+  $('msFile').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = '';
+    if (!file) return;
+    if (/\.(docx?|pdf|pages)$/i.test(file.name)) {
+      $('msSaved').textContent = 'Word / PDF 文件请打开后全选复制，贴到上面的框里';
+      return;
+    }
+    manuscriptEl.value = await readTextFile(file);
+    manuscriptEl.dataset.dirty = '1';
+    $('msSaved').textContent = '已读入，点「保存讲章」生效';
+  });
+
+  function renderManuscriptStatus(ms) {
+    const el = $('msStatus');
+    if (!ms || !ms.active) {
+      el.innerHTML = '还没有讲章。';
+      renderManuscriptPos(null);
+      return;
+    }
+    const p = ms.prep || {};
+    let prep;
+    if (p.running) prep = `<span class="warn">正在预先翻译讲章 ${p.done}/${p.total} 句…</span>`;
+    else if (!p.available) prep = `<span class="warn">没有预先翻译（${escapeHtml(p.error || '翻译引擎不支持')}）</span>：读经的西语由实时翻译决定`;
+    else if (p.total && p.done >= p.total) prep = '<span class="ok">已预先翻好西语 ✓</span>';
+    else prep = `<span class="warn">预先翻好 ${p.done || ms.translated}/${p.total || ms.sentences} 句${p.error ? `（${escapeHtml(p.error)}）。问题解决后再点一次「保存讲章」，会接着翻剩下的句子` : ''}</span>`;
+    el.innerHTML = `<span class="ok">讲章模式已开启</span>：${ms.chars} 字，${ms.sentences} 句，引号里的经文/引文 ${ms.quotes} 段。${prep}` +
+      (ms.traditional ? '<br><span class="warn">⚠ 讲章是繁体字：识别出来的是简体字，跟稿和读经纠错会差很多。请先转成简体（Word：审阅 → 繁转简）再贴上保存。</span>' : '');
+    renderManuscriptPos(ms.pos);
+  }
+
+  function renderManuscriptPos(pos) {
+    const el = $('msPos');
+    if (!pos) { el.style.display = 'none'; return; }
+    el.style.display = 'block';
+    el.innerHTML = `<span class="tag${pos.following ? ' on' : ''}">${pos.following ? '正在照讲章讲' : '讲员在发挥'}</span>讲到第 ${pos.sentence}/${pos.total} 句：${escapeHtml(pos.text)}`;
+  }
+
+  // ================= 语音识别 =================
+  // 两种识别引擎：Azure（推荐）和 Chrome 自带。发给服务器的消息格式完全一样，服务器不关心是哪一种。
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const engineSel = $('engineSel');
+  const micSel = $('micSel');
+  const chanSel = $('chanSel');
+  let listening = false;
+  let activeEngine = null; // 'azure' | 'chrome'（正在识别时）
+  let sessionStartedAt = 0;
+  let restartDelay = 250;
+  let wakeLock = null;
+  let committedPreview = '';
+  let asrConfig = { engine: 'chrome', azure: false, settings: {}, phrases: [] };
+  let utteranceCounter = 1; // 两种引擎切换时，句子编号接着往下编，不和前面的重复
+
+  // ---- 记住这台电脑上选过的引擎/麦克风/声道（只是方便，读不到也没关系）----
+  const store = {
+    get(k) { try { return localStorage.getItem(`capture.${k}`); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(`capture.${k}`, v); } catch (e) { /* 无痕模式等 */ } },
+  };
+  if (store.get('channel')) chanSel.value = store.get('channel');
+  const mixedSel = $('mixedSel');
+  const MIXED_MODES = ['off', 'always', 'auto'];
+  // 讲员的语言记在服务器上（这次运行期间有效；服务器重新启动就回到 .env 里的 MIXED_SPEECH，默认"只说中文"）。
+  // 不记在这台电脑的浏览器里：免得上周为中西文混合的讲员选过，这周讲员只说中文还一直带着声音翻译
+  // 刚选的、服务器还没确认的"讲员的语言"（4.11.1）：这期间收到的状态可能是服务器改之前发出的，不要把选择改回去
+  let mixedChosen = null; // { mode, at }
+  mixedSel.addEventListener('change', () => {
+    mixedChosen = { mode: mixedSel.value, at: Date.now() };
+    sendJson({ type: 'mixed', mode: mixedSel.value });
+    renderEngineHint();
+  });
+  let engineOnce = ''; // 讲道中间 Azure 不让用了、临时换成 Chrome 的（不记住：过了六小时，或者重新打开网页，还是用 Azure）
+  let engineOnceAt = 0;
+  engineSel.addEventListener('change', () => { engineOnce = ''; store.set('engine', engineSel.value); renderEngineHint(); });
+  micSel.addEventListener('change', () => store.set('mic', micSel.value));
+  chanSel.addEventListener('change', () => store.set('channel', chanSel.value));
+
+  function applyAsrConfig(asr) {
+    if (!asr) return;
+    const phrasesChanged = JSON.stringify(asr.phrases || []) !== JSON.stringify(asrConfig.phrases || []);
+    asrConfig = asr;
+    const azureOpt = engineSel.querySelector('option[value="azure"]');
+    azureOpt.disabled = !asr.azure;
+    azureOpt.textContent = asr.azure ? 'Azure 语音识别（推荐）' : 'Azure 语音识别（没有填 AZURE_SPEECH_KEY）';
+    if (!listening) {
+      const saved = engineOnce || store.get('engine');
+      engineSel.value = saved && (saved !== 'azure' || asr.azure) ? saved : (asr.azure && asr.engine === 'azure' ? 'azure' : 'chrome');
+      // 讲员的语言：以服务器现在的设置为准（别的电脑上改了，这里也跟着变）
+      const m = (asr.mixed && asr.mixed.mode) || 'off';
+      if (mixedChosen && (m === mixedChosen.mode || Date.now() - mixedChosen.at > 3000)) mixedChosen = null;
+      if (document.activeElement !== mixedSel && !mixedChosen) mixedSel.value = MIXED_MODES.includes(m) ? m : 'off';
+    }
+    renderEngineHint();
+    if (phrasesChanged && current && current.azure) current.azure.updatePhrases(asr.phrases || []);
+  }
+
+  function renderEngineHint() {
+    const azure = engineSel.value === 'azure';
+    micSel.disabled = !azure || listening;
+    chanSel.disabled = !azure || listening;
+    engineSel.disabled = listening;
+    const n = (asrConfig.phrases || []).length;
+    $('engineHint').textContent = azure
+      ? `Azure 会优先认出 ${n} 个圣经词语。`
+      : 'Chrome 自带识别只能用系统默认麦克风，也不能优先认圣经词语。';
+    $('asrNote').textContent = listening ? `正在用：${activeEngine === 'azure' ? 'Azure' : 'Chrome 自带'}` : '';
+    mixedSel.disabled = !azure || listening;
+    const mode = mixedSel.value;
+    const mx = asrConfig.mixed || {};
+    const hint = $('mixedHint');
+    hint.style.color = '';
+    if (mode === 'off') hint.textContent = '';
+    else if (!azure) hint.textContent = '中西文混合只能配合 Azure 识别用（Chrome 自带的识别不告诉我们每句话在声音的什么位置）。';
+    else if (mx.canHear === false) {
+      hint.textContent = `⚠ 现在的翻译引擎（${mx.translator || '?'}）不能听声音：夹着的西班牙语只能按识别出来的字母猜，会不准。要用 Gemini（.env 里 TRANSLATION_PROVIDER=gemini）。`;
+      hint.style.color = 'var(--warn)';
+    } else if (listening && current && current.kind === 'azure' && current.tapFailed) {
+      hint.textContent = `⚠ 这一次没能取到声音（${current.tapFailed}）：夹着的西班牙语这次只能按识别出来的字母猜。停止后再开始一次试试。`;
+      hint.style.color = 'var(--warn)';
+    } else {
+      hint.textContent = mode === 'always'
+        ? '讲员说的每一句话，声音会和识别出来的文字一起交给翻译引擎：中文照文字翻，西班牙语它自己听。翻译会比平时慢零点几秒、Gemini 的费用多一些。这个选择到服务器下次启动为止（下次启动回到「只说中文」）。'
+        : '识别结果里出现一串外文字母（讲员说了一句西班牙语）时，那几句的声音会和文字一起交给翻译引擎听；其余的和平时一样。短的西语（一两个词）可能被写成同音的汉字，那种情况这个选项帮不上，要选上面那一项。';
+    }
+  }
+
+  // ---- 麦克风列表（第一次允许使用麦克风之后才看得到设备名字）----
+  async function refreshMics() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    let devices = [];
+    try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) { return; }
+    const inputs = devices.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
+    // 断开的那一刻也会重新列一次：断开的设备已经不在里面了，但它的名字等一下还要用（soundLost）
+    if (!listening || inputs.length >= micLabels.length) micLabels = inputs.map((d) => d.label).filter(Boolean);
+    const want = micSel.value || store.get('mic') || '';
+    micSel.textContent = '';
+    const def = document.createElement('option');
+    def.value = '';
+    def.textContent = '系统默认麦克风';
+    micSel.append(def);
+    inputs.forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = d.deviceId;
+      o.textContent = d.label || `麦克风 ${i + 1}（开始识别一次后会显示名字）`;
+      micSel.append(o);
+    });
+    micSel.value = inputs.some((d) => d.deviceId === want) ? want : '';
+  }
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', refreshMics);
+  refreshMics();
+
+  // ---- 声音：自己打开麦克风（关掉回声消除、降噪、自动增益——调音台来的信号不需要这些），选声道，显示电平 ----
+  let audio = null; // 正在显示电平的那一路声音 { raw, ctx, out, analyser, raf }
+  let micLabels = []; // 这台电脑上的声音来源的名字（不带"默认 - "）
+  async function openAudio(session) {
+    const deviceId = session.useDevice || micSel.value;
+    const raw = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        deviceId: deviceId ? { exact: deviceId } : undefined,
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+        channelCount: { ideal: 2 },
+      },
+      video: false,
+    });
+    let ctx = null;
+    try {
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const src = ctx.createMediaStreamSource(raw);
+      const channels = (raw.getAudioTracks()[0] && raw.getAudioTracks()[0].getSettings().channelCount) || 1;
+      const mode = channels < 2 ? '1' : chanSel.value;
+      const mono = ctx.createGain();
+      mono.channelCount = 1;
+      mono.channelCountMode = 'explicit';
+      if (mode === 'mix') {
+        src.connect(mono); // 自动把两路平均成一路
+      } else {
+        const split = ctx.createChannelSplitter(2);
+        src.connect(split);
+        split.connect(mono, mode === '2' ? 1 : 0);
+      }
+      const dest = ctx.createMediaStreamDestination();
+      dest.channelCount = 1;
+      mono.connect(dest);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      mono.connect(analyser);
+      const track = raw.getAudioTracks()[0];
+      const a = { raw, ctx, out: dest.stream, analyser, raf: 0, channels, closed: false, deviceId, trackLabel: (track && track.label) || '', hist: [] };
+      if (track) track.addEventListener('ended', () => {
+        if (!a.closed && current === session) soundLost(session);
+      });
+      if (audio) closeAudio(audio);
+      audio = a;
+      drawMeter(performance.now());
+      refreshMics(); // 允许使用麦克风以后才能看到设备名字
+      return a;
+    } catch (e) {
+      // 麦克风已经打开了、后面出错：一定要关掉，不然麦克风一直被占着
+      raw.getTracks().forEach((t) => t.stop());
+      if (ctx) ctx.close().catch(() => {});
+      throw e;
+    }
+  }
+
+  /** 关掉某一路声音（每次识别只关自己打开的那一路，不会误关下一次识别刚打开的） */
+  function closeAudio(a) {
+    if (!a || a.closed) return;
+    a.closed = true;
+    cancelAnimationFrame(a.raf);
+    a.raw.getTracks().forEach((t) => t.stop());
+    a.ctx.close().catch(() => {});
+    if (audio === a) {
+      audio = null;
+      $('meterBar').style.transform = 'scaleX(0)';
+      $('meterText').textContent = '';
+    }
+  }
+
+  /**
+   * 每隔 ms 毫秒叫一次 fn，用 Worker 计时：这一页被别的窗口挡住、最小化时，浏览器会把网页自己的定时器放慢，Worker 的不会。
+   * 返回停止用的函数
+   */
+  function steadyTimer(ms, fn) {
+    try {
+      const url = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${ms});`], { type: 'text/javascript' }));
+      const w = new Worker(url);
+      w.onmessage = () => fn();
+      return () => { w.terminate(); URL.revokeObjectURL(url); };
+    } catch (e) {
+      const t = setInterval(fn, ms);
+      return () => clearInterval(t);
+    }
+  }
+
+  const levelBuf = new Float32Array(2048);
+  /** 现在的声音：{ db: -60（没声音）… 0（最大）, peak } */
+  function readLevel(a) {
+    a.analyser.getFloatTimeDomainData(levelBuf);
+    let sum = 0;
+    let peak = 0;
+    for (let i = 0; i < levelBuf.length; i++) {
+      const v = levelBuf[i];
+      sum += v * v;
+      if (v > peak) peak = v; else if (-v > peak) peak = -v;
+    }
+    return { db: 10 * Math.log10(sum / levelBuf.length + 1e-12), peak };
+  }
+
+  // ---- 声音来源断开（USB 线碰了一下、调音台重新开机，4.14）：等它回来，自动接着识别，不用人去点 ----
+  const WAIT_SOUND_MS = 5 * 60000;
+  let waitSound = null; // 停止等待用的函数
+  function stopWaitingSound() {
+    if (!waitSound) return;
+    waitSound();
+    waitSound = null;
+  }
+  async function soundLost(session) {
+    const a = session.audio || audio || {};
+    // 这个设备叫什么：选了"系统默认"时，浏览器给的名字前面带着"默认 - "
+    const label = micLabels.find((l) => l && (a.trackLabel === l || (a.trackLabel || '').endsWith(` - ${l}`))) || '';
+    const id = a.deviceId || '';
+    const had = Math.max(1, micLabels.length); // 认不出是哪一个（用的是系统默认）：有这么多个声音来源了就算回来了
+    const name = label ? `（${label}）` : '';
+    setRecStatus(`⚠ 声音来源断开了${name}：检查一下线。接回来以后会自动继续，不用点。`, 'var(--live)');
+    sendJson({ type: 'capture-note', kind: 'sound-lost', detail: label });
+    const since = Date.now();
+    await stopListening();
+    if (listening) return;
+    let busy = false;
+    const check = async () => {
+      if (busy || !waitSound || listening) return;
+      if (Date.now() - since > WAIT_SOUND_MS) {
+        stopWaitingSound();
+        setRecStatus(`⚠ 声音来源断开了${name}。接好以后点「开始识别」。`, 'var(--live)');
+        return;
+      }
+      busy = true;
+      try {
+        const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
+        const back = id || label ? inputs.find((d) => (id && d.deviceId === id) || (label && d.label === label)) : inputs.length >= had && { deviceId: '' };
+        if (!back || !waitSound || listening) return;
+        resuming = true;
+        await startListening(back.deviceId);
+        if (listening) sendJson({ type: 'capture-note', kind: 'sound-back', detail: label, ms: Date.now() - since });
+        else if (!waitSound) waitSound = watch(); // 设备刚接上还没准备好：再等
+      } catch (e) {
+        /* 下一次再看 */
+      } finally {
+        busy = false;
+      }
+    };
+    const watch = () => {
+      const stop = steadyTimer(1500, check);
+      navigator.mediaDevices.addEventListener('devicechange', check);
+      return () => { stop(); navigator.mediaDevices.removeEventListener('devicechange', check); };
+    };
+    waitSound = watch();
+  }
+
+  // 电平条：跳上去很快、落下来慢一点，好看清楚；文字按最近 2 秒里最大的电平判断，不会一闪一闪
+  function drawMeter(now) {
+    const a = audio;
+    if (!a) return;
+    a.raf = requestAnimationFrame(drawMeter);
+    if (now - (a.drawnAt || -1000) < 30) return; // 一秒三十次就够了
+    a.drawnAt = now;
+    const { db, peak } = readLevel(a);
+    const pct = Math.max(0, Math.min(100, ((db + 60) / 60) * 100));
+    a.shown = Math.max(pct, (a.shown || 0) - 2.2);
+    a.hist.push([now, pct, peak]);
+    while (now - a.hist[0][0] >= 2000) a.hist.shift();
+    let maxPct = 0;
+    let maxPeak = 0;
+    for (const h of a.hist) {
+      if (h[1] > maxPct) maxPct = h[1];
+      if (h[2] > maxPeak) maxPeak = h[2];
+    }
+    const bar = $('meterBar');
+    bar.style.transform = `scaleX(${(a.shown / 100).toFixed(3)})`;
+    const cls = `bar${maxPeak > 0.97 ? ' hot' : maxPct < 15 ? ' low' : ''}`;
+    if (bar.className !== cls) bar.className = cls;
+    if (now - (a.toldAt || -1000) > 500) {
+      a.toldAt = now;
+      const text = maxPeak > 0.97 ? '太大声，快到头了（红色）：请音控同工把送到电脑的这一路调小一点'
+        : maxPct < 15 ? '几乎没有声音：检查声音来源、声道选对了没有，调音台有没有把讲员送到这一路（讲员停顿时这样是正常的）'
+        : `电平正常（${a.channels >= 2 ? `这个设备有 ${a.channels} 路，用的是${chanSel.value === 'mix' ? '两路混合' : `第 ${chanSel.value} 路`}` : '单声道设备'}）`;
+      const el = $('meterText');
+      if (el.textContent !== text) el.textContent = text;
+    }
+  }
+
+  // ---- Azure ----
+  function loadSpeechSdk() {
+    if (window.SpeechSDK) return Promise.resolve(window.SpeechSDK);
+    if (loadSpeechSdk.p) return loadSpeechSdk.p;
+    loadSpeechSdk.p = new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = '/vendor/speech-sdk.js';
+      el.onload = () => (window.SpeechSDK ? resolve(window.SpeechSDK) : reject(new Error('Azure 语音 SDK 加载失败')));
+      el.onerror = () => { loadSpeechSdk.p = null; reject(new Error('Azure 语音 SDK 加载失败：在服务器的程序文件夹里运行一次 npm install')); };
+      document.head.append(el);
+    });
+    return loadSpeechSdk.p;
+  }
+
+  async function fetchAzureToken() {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    let res;
+    try {
+      res = await fetch('/api/azure-token', { cache: 'no-store', signal: ctrl.signal });
+    } catch (e) {
+      throw new Error('连不上服务器（换 Azure 令牌失败），正在重试…');
+    } finally {
+      clearTimeout(timer);
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || `服务器换 Azure 令牌失败（${res.status}）`);
+    return data;
+  }
+
+  const AZURE_STATUS = {
+    connecting: ['正在连接 Azure 语音识别…'],
+    listening: ['连上 Azure 了，等讲员开口…', 'var(--ok)'],
+    speech: ['正在识别', 'var(--ok)'],
+    reconnecting: ['和 Azure 的连接断了，正在自动重连…（这段时间说的话可能会漏掉几句）', 'var(--warn)'],
+    stalled: ['有声音，但是 Azure 一直没有回应：正在重新连接…', 'var(--warn)'],
+  };
+
+  /**
+   * Azure 不让用了（4.14）：免费时间用完、key 或设置不对。重新连接也没用：说清楚、一直显示，直到它又认得出字。
+   * 讲道正在进行的话，点一下就换成 Chrome 自带的识别，字幕先回来；45 秒没有人点就自己换。
+   * （以前这句话刚出来就被"正在自动重连"盖掉了，看不到真正的原因）
+   */
+  const REFUSED = {
+    quota: ['Azure 的免费时间用完了，识别停了', '以后不想再停：在 Azure 网页上把这个语音资源的定价层改成标准层 S0（约 1 美元一小时），改好以后可能要等几个小时。免费时间下个月 1 号重新算。'],
+    key: ['Azure 不接受现在的 key，识别停了', '检查 .env 里的 AZURE_SPEECH_KEY 和 AZURE_SPEECH_REGION，改好以后重新启动服务器。'],
+    settings: ['Azure 不接受现在的识别设置，识别停了', '把 .env 里的 AZURE_POSTPROCESSING、AZURE_SEGMENTATION 删掉，重新启动服务器再试。'],
+    // 连不上：换不换由人决定。这里的网络断了的话，Chrome 自带的识别也用不了
+    down: ['连不上 Azure 已经半分钟了', '还在一直自动重连，连上就会自己恢复。看看这台电脑能不能打开别的网页：打不开，就是这里的网络断了，换成 Chrome 的也没有用；打得开，多半是 Azure 那边出了问题，可以先换。'],
+  };
+  function azureRefused(session, why, detail) {
+    const now = Date.now();
+    session.refused = session.refused || { count: 0, at: now };
+    // 第一次可能只是上一路还没关掉（免费层同一时间只能有一路），一两秒以后会自己再连一次
+    if (++session.refused.count < 2) return;
+    if (session.refused.count === 2) sendJson({ type: 'capture-note', kind: 'azure-refused', detail });
+    if (SpeechRecognition && session.refused.count >= 5 && now - session.refused.at > 45000) useChrome(session, true);
+    else asrAlert(session, why, detail);
+  }
+  function asrAlert(session, why, detail) {
+    session.alert = true;
+    const [what, todo] = REFUSED[why];
+    const el = $('asrAlert');
+    el.className = 'note';
+    el.innerHTML = `<strong>⚠ ${what}，现在没有字幕。</strong> `;
+    if (SpeechRecognition) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '改用 Chrome 自带识别';
+      b.onclick = () => useChrome(session);
+      const act = document.createElement('div');
+      act.className = 'act';
+      act.append(b, Object.assign(document.createElement('span'), { textContent: '字幕马上回来，人名和经文会认错得多一些。' }));
+      el.append(act);
+    }
+    el.append(todo);
+    el.title = detail || '';
+    el.style.display = 'block';
+  }
+  function azureBack(session) {
+    if (!session.alert && !session.refused) return;
+    session.alert = false;
+    session.refused = null;
+    $('asrAlert').style.display = 'none';
+  }
+  async function useChrome(session, auto = false) {
+    if (current !== session) return;
+    sendJson({ type: 'capture-note', kind: 'use-chrome', detail: auto ? '自动' : '控制端点的' });
+    engineOnce = 'chrome';
+    engineOnceAt = Date.now();
+    await stopListening();
+    engineSel.value = 'chrome';
+    renderEngineHint();
+    resuming = true; // 时间接着往下数
+    await startListening();
+    $('asrAlert').innerHTML = `<strong>${auto ? 'Azure 用不了，已经自动改用 Chrome 自带的识别。' : '现在用的是 Chrome 自带的识别。'}</strong>它只能用电脑默认的麦克风：如果一直没有字，在 Windows 的声音设置里把声卡选成默认输入设备。Azure 修好以后，停止识别，在「更多设置」里换回来。`;
+    $('asrAlert').className = 'note calm'; // 字幕已经回来了，不是红色的事了
+    $('asrAlert').style.display = 'block';
+  }
+
+  async function startAzure(session) {
+    setRecStatus('正在打开声音来源…');
+    const sdk = await loadSpeechSdk();
+    if (current !== session) return; // 这期间已经点了停止
+    const a = await openAudio(session);
+    session.audio = a;
+    if (current !== session) { closeAudio(a); return; }
+    // 中西文混合：声音由我们自己取（16 kHz），每一包同时交给 Azure 和服务器（见 pcm-tap.js）。
+    // 取不成（浏览器不支持之类）就和平时一样让 Azure 自己取，这一次只按文字翻译
+    const mixedMode = mixedSel.value;
+    session.mixedMode = mixedMode;
+    sendJson({ type: 'mixed', mode: mixedMode });
+    let tapStream = null; // 正在用的那一路：{ id, push, samples }
+    if (mixedMode !== 'off') {
+      try {
+        if (!window.PcmTap || !sdk.AudioInputStream || !sdk.AudioStreamFormat) throw new Error('这个版本的 Azure SDK 不能自己送声音');
+        const tap = new PcmTap.PcmTap({
+          stream: a.out,
+          onChunk: (pcm) => {
+            const st = tapStream;
+            if (!st || current !== session) return;
+            try { st.push.write(pcm.buffer); } catch (e) { /* 这一路已经关了（正在重连）：下一路建好以后接着送 */ }
+            sendAudio(PcmTap.frame(st.id, st.samples, pcm));
+            st.samples += pcm.length;
+          },
+        });
+        session.tapKind = await tap.start();
+        session.tap = tap;
+        // 声音一直在来吗：4 秒没有新的一包（浏览器把声音处理暂停了）→ 试着恢复，并提醒重新开始识别
+        session.tapLast = -1;
+        session.tapStalls = 0;
+        session.tapWatch = setInterval(() => {
+          if (current !== session || !session.tap) { clearInterval(session.tapWatch); return; }
+          if (tap.chunks === session.tapLast) {
+            session.tapStalls++;
+            if (tap.ctx && tap.ctx.state !== 'running') tap.ctx.resume().catch(() => {});
+            if (session.tapStalls === 2) setRecStatus('⚠ 声音停住了（浏览器把声音处理暂停了）：请点"停止识别"，再点"开始识别"。', 'var(--live)');
+          } else session.tapStalls = 0;
+          session.tapLast = tap.chunks;
+        }, 2000);
+      } catch (e) {
+        session.tapFailed = (e && e.message) || String(e);
+        console.warn('取声音失败，这一次只按文字翻译：', e);
+      }
+      if (current !== session) { if (session.tap) session.tap.stop(); closeAudio(a); return; }
+      renderEngineHint();
+    }
+    let downAt = 0; // 和 Azure 的连接是什么时候断的、为什么、什么时候又连上的（又认得出字了才记进讲道记录：连上又被拒绝的不算）
+    let downWhy = '';
+    let backAt = 0;
+    let backTimer = null;
+    let downTimer = null;
+    const noteBack = () => {
+      clearTimeout(backTimer);
+      clearTimeout(downTimer);
+      downTimer = null;
+      if (downAt) sendJson({ type: 'capture-note', kind: 'azure-back', detail: downWhy, ms: backAt - downAt });
+      downAt = 0;
+      downWhy = '';
+    };
+    let trouble = ''; // 刚才出的错：还写在上面，不要用"正在自动重连"盖掉
+    const eng = new AzureAsr.AzureAsrEngine({
+      sdk,
+      getToken: fetchAzureToken,
+      getAudioConfig: async (s) => {
+        if (!session.tap) return s.AudioConfig.fromStreamInput(a.out);
+        // 每次（重新）连接 Azure 都是新的一路声音：编号 +1，采样从 0 数起（Azure 给的时间也是从这一路的开头算的）
+        if (tapStream) { try { tapStream.push.close(); } catch (e) { /* 已经关了 */ } }
+        const push = s.AudioInputStream.createPushStream(s.AudioStreamFormat.getWaveFormatPCM(PcmTap.RATE, 16, 1));
+        tapStream = { id: nextTapStreamId(), push, samples: 0 };
+        return s.AudioConfig.fromStreamInput(push);
+      },
+      // Azure 听到有人说话、但一个字都没认出来：告诉服务器（没开中西文混合时只是记下来，以后分析用）
+      onUnrecognized: (m) => sendJson({ type: 'asr-nomatch', sessionId, stream: tapStream ? tapStream.id : undefined, ...m }),
+      send: (m) => {
+        utteranceCounter = Math.max(utteranceCounter, m.utteranceId + 1);
+        sendAsr({ ...m, engine: 'azure', stream: tapStream ? tapStream.id : undefined });
+        if (current !== session) return;
+        if (!m.final) {
+          committedPreview = '';
+          renderLive(m.text);
+        } else {
+          committedPreview = m.text;
+          renderLive('');
+        }
+      },
+      onStatus: (kind, detail, why) => {
+        if (current !== session) return;
+        if (kind === 'error' || kind === 'reconnecting') clearTimeout(backTimer);
+        if (kind === 'error') { downWhy = trouble = detail; if (why) azureRefused(session, why, detail); }
+        else if (kind === 'stalled') { downWhy = '有声音，但是一直没有回应'; downAt = downAt || Date.now() - detail.silentMs; }
+        else if (kind === 'reconnecting') {
+          downAt = downAt || Date.now();
+          downWhy = downWhy || detail;
+          downTimer = downTimer || setTimeout(() => {
+            // 和服务器也断了的话，上面已经写着了
+            if (current === session && !session.refused && ws && ws.readyState === WebSocket.OPEN) asrAlert(session, 'down', downWhy);
+          }, 30000);
+        }
+        else if (kind === 'listening') {
+          backAt = Date.now();
+          trouble = '';
+          // 站稳了 5 秒才算回来了；被拒绝过的，要等它真的认得出字
+          if (downAt) backTimer = setTimeout(() => { if (!session.refused) { noteBack(); azureBack(session); } }, 5000);
+        } else if (kind === 'speech') { noteBack(); trouble = ''; azureBack(session); }
+        if (kind === 'phrases') sendJson({ type: 'asr-phrases', ...detail });
+        else if (kind === 'error') setRecStatus(session.alert ? '⚠ 识别停了，原因写在下面。还在一直试着重新连接' : `⚠ ${detail}`, 'var(--live)');
+        else if (kind === 'ended') soundLost(session);
+        else if (kind === 'speech') { if (recStatus.textContent !== AZURE_STATUS.speech[0]) setRecStatus(...AZURE_STATUS.speech); }
+        else if (AZURE_STATUS[kind] && !(kind === 'reconnecting' && trouble)) setRecStatus(...AZURE_STATUS[kind]);
+      },
+      settings: { ...(asrConfig.settings || {}), phrases: asrConfig.phrases || [] },
+      startUtteranceId: utteranceCounter,
+    });
+    session.azure = eng;
+    await eng.start();
+    if (current !== session) { await eng.stop(); if (session.tap) session.tap.stop(); closeAudio(a); return; }
+    // 每半秒看一次有没有像说话那么大的声音（-45 dB 以上）：一直有声音、Azure 却什么都不回的话，它会自己重新连接（4.14）
+    session.stopLevel = steadyTimer(500, () => {
+      if (current !== session || a.closed) return;
+      if (a.ctx.state !== 'running') a.ctx.resume().catch(() => {}); // 电脑睡着又醒来，声音处理可能还停着
+      eng.noteSound(readLevel(a).db > -45);
+    });
+  }
+
+  async function stopAzure(session) {
+    const eng = session.azure;
+    session.azure = null;
+    if (session.stopLevel) session.stopLevel();
+    if (eng) await eng.stop();
+    clearInterval(session.tapWatch);
+    if (session.tap) session.tap.stop();
+    closeAudio(session.audio);
+  }
+
+  // 每一路声音的编号：这一页打开时随机起一个头，以后每次 +1（服务器重启、刷新页面都不会和以前的重复）
+  let tapStreamSeq = Math.floor(Math.random() * 1e9);
+  function nextTapStreamId() {
+    tapStreamSeq = (tapStreamSeq + 1) >>> 0;
+    return tapStreamSeq;
+  }
+
+  // ---- Chrome 自带 ----
+  const ERROR_TEXT = {
+    'not-allowed': '浏览器没有让这个网页用麦克风。请在服务器这台电脑上用 http://localhost:3000 打开控制端（别的电脑上的 http:// 地址用不了麦克风），再点地址栏左边的图标，允许麦克风。',
+    'audio-capture': '找不到麦克风设备：检查麦克风/声卡是否接好，系统设置里是否选对了输入设备。',
+    'service-not-allowed': '语音识别服务被拒绝，检查网络连接，或确认使用的是 Chrome。',
+    'network': '语音识别需要联网（Google 语音服务），当前网络有问题，正在自动重试…',
+    'no-speech': '一段时间没听到声音（正常现象，继续说话即可）。',
+  };
+
+  function setRecStatus(text, color) {
+    recStatus.textContent = text;
+    recStatus.style.color = color || 'var(--muted)';
+  }
+
+  function renderLive(interim) {
+    liveText.textContent = '';
+    if (committedPreview) {
+      const done = document.createElement('span');
+      done.textContent = committedPreview;
+      liveText.append(done);
+    }
+    if (!interim) return;
+    const p = document.createElement('span');
+    p.className = 'pending';
+    p.textContent = interim;
+    liveText.append(p);
+  }
+
+  /** 说完的那一句已经在下面的记录里、连字幕都有了：上面收走，只留光标（不然停顿的时候同一句话上下写着两遍） */
+  function settleLive() {
+    if (!committedPreview) return;
+    let seen = 0;
+    for (const e of [...entries.values()].reverse()) {
+      if (e.data.state === 'pending') return;
+      if (++seen >= 12) break;
+    }
+    committedPreview = '';
+    renderLive('');
+  }
+
+  function createRecognition(session) {
+    const tracker = session.tracker;
+    const r = new SpeechRecognition();
+    r.lang = 'zh-CN';
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+
+    r.onstart = () => {
+      sessionStartedAt = Date.now();
+      tracker.beginSession();
+      setRecStatus('识别已启动，等声音进来…');
+    };
+    r.onaudiostart = () => setRecStatus('听到声音了，等 Google 返回文字…（一直停在这里：多半是网络连不上）');
+    r.onspeechstart = () => setRecStatus('正在识别', 'var(--ok)');
+    r.onresult = (event) => {
+      const { finals, interim } = tracker.handleResult(event);
+      utteranceCounter = Math.max(utteranceCounter, tracker.utteranceId);
+      if (finals.length) committedPreview = finals[finals.length - 1];
+      if (interim) committedPreview = '';
+      renderLive(interim);
+      if (recStatus.textContent !== '正在识别') setRecStatus('正在识别', 'var(--ok)');
+    };
+    r.onerror = (e) => {
+      console.warn('识别出错:', e.error);
+      if (current !== session) return;
+      if (ERROR_TEXT[e.error]) setRecStatus(`⚠ ${ERROR_TEXT[e.error]}`, e.error === 'no-speech' ? 'var(--muted)' : 'var(--live)');
+      // 权限、设备、服务被拒绝这几类错误重启也没用，直接停下来，避免死循环狂弹权限请求
+      if (['not-allowed', 'audio-capture', 'service-not-allowed'].includes(e.error)) stopListening();
+    };
+    r.onend = () => {
+      // 会话结束时正在说的那句话没有定稿 → 当作完整的一句补发，不丢
+      tracker.flushPending('end');
+      utteranceCounter = Math.max(utteranceCounter, tracker.utteranceId);
+      if (r.onStopped) r.onStopped();
+      // 只有"这一次识别"还在进行时才重启（停止后马上又开始时，旧的识别不能再被重启）
+      if (current !== session || session.recognition !== r) return;
+      // Chrome 的连续识别每隔一段时间会自己断开：马上重启（直接在这里重启，不用定时器——
+      // 这一页被别的窗口挡住时 Chrome 会把定时器拖慢到一分钟一次）。
+      // 如果刚启动就又断了（比如断网），才逐步拉长重试间隔，避免疯狂重试。
+      const lived = Date.now() - sessionStartedAt;
+      if (lived >= 2000) {
+        restartDelay = 250;
+        try { r.start(); return; } catch (err) { console.warn('立即重启识别失败，稍后再试', err); }
+      } else {
+        restartDelay = Math.min(restartDelay * 2, 5000);
+      }
+      setTimeout(() => {
+        if (current !== session) return;
+        try { r.start(); } catch (err) { console.warn('重启识别失败，稍后再试', err); setTimeout(() => current === session && safeStart(r), 1000); }
+      }, restartDelay);
+    };
+    return r;
+  }
+
+  function safeStart(r) {
+    try { r.start(); } catch (err) { console.warn(err); }
+  }
+
+  function startChrome(session) {
+    if (!SpeechRecognition) throw new Error('当前浏览器不支持 Chrome 自带识别，请用最新版 Chrome 打开这一页。');
+    restartDelay = 250;
+    // 每次识别用自己的 tracker：上一次识别迟到的 onend 不会影响这一次
+    session.tracker = new AsrClient.AsrResultTracker({ send: (m) => sendAsr({ ...m, engine: 'chrome' }), startUtteranceId: utteranceCounter });
+    session.recognition = createRecognition(session);
+    safeStart(session.recognition);
+  }
+
+  /** stop() 之后 Chrome 会先把正在说的那句话定稿（onresult），再触发 onend（没定稿的内容 onend 里会补发）；等 onend 或最多 2.5 秒 */
+  function stopChrome(session) {
+    const r = session.recognition;
+    session.recognition = null;
+    if (!r) return Promise.resolve();
+    return new Promise((resolve) => {
+      const timer = setTimeout(resolve, 2500);
+      r.onStopped = () => { clearTimeout(timer); resolve(); };
+      try { r.stop(); } catch (e) { clearTimeout(timer); resolve(); }
+    });
+  }
+
+  // ---- 开始/停止 ----
+  async function keepScreenAwake(on) {
+    try {
+      if (on && 'wakeLock' in navigator && !wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } else if (!on && wakeLock) {
+        await wakeLock.release();
+        wakeLock = null;
+      }
+    } catch (e) { /* 不支持或被拒绝：不影响识别 */ }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (listening && document.visibilityState === 'visible') keepScreenAwake(true);
+  });
+
+  // 每次"开始识别"是一个 session：用到的麦克风、识别器都记在它身上，停止时只关它自己的东西。
+  // 这样"停止后马上又开始"、"开始到一半就停止"都不会互相干扰，也不会有识别在后台偷偷继续。
+  let current = null;
+  let sessionSeq = 0;
+
+  // 讲了多久（声音来源断开又自动接回来的，接着往下数）
+  let clockFrom = 0;
+  let clockTimer = null;
+  let resuming = false;
+  function startClock(goOn) {
+    if (!goOn || !clockFrom) clockFrom = Date.now();
+    const show = () => {
+      const t = Math.floor((Date.now() - clockFrom) / 1000);
+      const two = (n) => String(n).padStart(2, '0');
+      $('clock').textContent = t >= 3600 ? `${Math.floor(t / 3600)}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}` : `${Math.floor(t / 60)}:${two(t % 60)}`;
+    };
+    show();
+    $('clock').hidden = false;
+    clearInterval(clockTimer);
+    clockTimer = setInterval(show, 1000);
+  }
+  function stopClock() {
+    clearInterval(clockTimer);
+    $('clock').hidden = true;
+  }
+
+  /** useDevice：用哪一个声音来源（断开又接回来时，见 soundLost）；平时用选好的那个 */
+  async function startListening(useDevice = '') {
+    if (listening) return;
+    stopWaitingSound();
+    const session = { id: ++sessionSeq, useDevice, kind: engineSel.value === 'azure' && asrConfig.azure ? 'azure' : 'chrome' };
+    current = session;
+    listening = true;
+    activeEngine = session.kind;
+    toggleBtn.textContent = '停止识别';
+    toggleBtn.className = 'listening';
+    document.body.classList.add('on');
+    document.body.classList.toggle('nometer', session.kind !== 'azure');
+    startClock(Boolean(useDevice) || resuming);
+    resuming = false;
+    renderEngineHint();
+    keepScreenAwake(true);
+    try {
+      if (session.kind === 'azure') await startAzure(session);
+      else startChrome(session);
+    } catch (e) {
+      if (current !== session) return; // 已经停止了，出错也不用管
+      const msg = e && e.name === 'NotAllowedError' ? ERROR_TEXT['not-allowed']
+        : e && (e.name === 'NotFoundError' || e.name === 'OverconstrainedError') ? '找不到选中的声音来源：检查声卡是否接好，或者在"声音来源"里重新选一下。'
+        : (e && e.message) || String(e);
+      setRecStatus(`⚠ ${msg}`, 'var(--live)');
+      await stopListening();
+    }
+  }
+
+  async function stopListening() {
+    if (!listening || !current) return;
+    const session = current;
+    current = null;
+    listening = false;
+    activeEngine = null;
+    toggleBtn.textContent = '开始识别';
+    toggleBtn.className = 'primary';
+    document.body.classList.remove('on');
+    stopClock();
+    renderEngineHint();
+    keepScreenAwake(false);
+    if (!recStatus.textContent.startsWith('⚠')) setRecStatus('正在停止…');
+    if (session.kind === 'azure') await stopAzure(session);
+    else await stopChrome(session);
+    if (current) return; // 停的这一会儿已经又开始了
+    committedPreview = ''; // 最后一句已经在下面的记录里了
+    renderLive('');
+    if (!recStatus.textContent.startsWith('⚠')) setRecStatus('已停止识别。');
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    resuming = false; // 自己点的：时间从 0 数起
+    $('asrAlert').style.display = 'none';
+    if (!listening && engineOnce && Date.now() - engineOnceAt > 6 * 3600000) {
+      engineOnce = '';
+      applyAsrConfig(asrConfig);
+    }
+    return listening ? stopListening() : startListening();
+  });
+</script>
+</body>
+</html>

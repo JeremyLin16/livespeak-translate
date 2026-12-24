@@ -1,0 +1,56 @@
+# 每次上传以后，GitHub 自动在 Windows、Mac、Linux 上各装一遍、测一遍（不需要任何 key）
+name: 测试
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: 单元测试（${{ matrix.os }}，Node ${{ matrix.node }}）
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22]
+        include:
+          - { os: ubuntu-latest, node: 18 }
+          - { os: ubuntu-latest, node: 24 }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  windows-start:
+    name: Windows 上双击「启动.bat」
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: 第一次双击：自己安装、把服务器开起来
+        shell: pwsh
+        run: |
+          Set-Content .env "TRANSLATION_PROVIDER=mock"
+          $bat = Get-ChildItem *.bat | Where-Object { (Get-Content $_.FullName -Raw) -match 'node server\.js' } | Select-Object -First 1
+          Start-Process cmd.exe -ArgumentList '/c', "`"$($bat.FullName)`""
+          $st = $null
+          foreach ($i in 1..120) {
+            Start-Sleep 2
+            try { $st = Invoke-RestMethod http://localhost:3000/api/status; break } catch { }
+          }
+          if (-not $st) { throw "四分钟了，服务器还没有开起来" }
+          "开起来了：版本 $($st.version)，翻译 $($st.translator)"

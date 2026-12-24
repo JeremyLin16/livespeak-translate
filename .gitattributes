@@ -1,0 +1,7 @@
+# Windows 上克隆下来也要能用：脚本的换行不能变
+* text=auto
+*.sh text eol=lf
+*.command text eol=lf
+*.bat -text
+*.woff2 binary
+*.png binary

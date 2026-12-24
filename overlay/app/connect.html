@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>连接字幕服务器</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body {
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    color: #edf0ee;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .panel {
+    position: fixed;
+    inset: 0;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 14px 20px;
+    background: rgba(15, 18, 19, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 18px;
+    cursor: grab;
+  }
+  .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #ff7d6e; }
+  .text { flex: 1; min-width: 0; }
+  .title { font-size: 16px; font-weight: 650; }
+  .sub { color: #a9b1ae; font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  form { display: flex; gap: 8px; align-items: center; flex: none; cursor: default; }
+  input {
+    width: 220px;
+    height: 34px;
+    box-sizing: border-box;
+    padding: 0 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font: 14px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+  input:focus { outline: 2px solid #45d29a; outline-offset: 1px; }
+  button {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: transparent;
+    color: #edf0ee;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button.primary { background: #45d29a; border-color: transparent; color: #04261a; }
+  .err { color: #ff9b9b; }
+  @media (max-width: 700px) { .text .sub { display: none; } input { width: 150px; } }
+  /* 全屏字幕（4.11）：整块屏幕是黑的，中间一张卡片；不能拖 */
+  body.full { background: #000; }
+  body.full .panel { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(980px, 92vw); flex-wrap: wrap; cursor: default; padding: 22px 26px; }
+  body.full .title { font-size: 20px; }
+  body.full .sub { font-size: 15px; -webkit-line-clamp: 5; }
+</style>
+</head>
+<body>
+<div class="panel" id="panel">
+  <span class="dot"></span>
+  <div class="text">
+    <div class="title">连不上字幕服务器</div>
+    <div class="sub" id="sub">正在每隔几秒自动重试…</div>
+  </div>
+  <form id="form">
+    <input id="addr" spellcheck="false" placeholder="服务器地址，例如 192.168.1.20:3000" />
+    <button class="primary" type="submit">连接</button>
+    <button type="button" id="quit" title="关闭字幕浮窗">关闭</button>
+  </form>
+</div>
+<script>
+  const host = window.overlayHost;
+  const q = new URLSearchParams(location.search);
+  const addr = document.getElementById('addr');
+  const sub = document.getElementById('sub');
+  const FULL = q.get('kind') === 'full';
+  document.body.classList.toggle('full', FULL);
+  if (FULL) document.querySelector('.title').textContent = '全屏字幕：连不上字幕服务器';
+  addr.value = (q.get('server') || '').replace(/^http:\/\//, '');
+  sub.textContent = `${q.get('server') || ''} 连不上（${q.get('reason') || '没有响应'}）。服务器那台电脑要先开着翻译程序（双击「启动.bat」，或者运行 npm start）；正在每隔几秒自动重试…`;
+  // Mac（macOS 15 起）：第一次连局域网里的电脑会问"是否允许查找本地网络上的设备"，点过"不允许"就一直连不上
+  if (host && host.platform === 'darwin') sub.textContent += ' Mac：如果点过"不允许"查找本地网络上的设备，到 系统设置 → 隐私与安全性 → 本地网络，打开 Electron。';
+  // 要在输入框里打字：先让浮窗能拿到键盘焦点
+  addr.addEventListener('pointerdown', () => {
+    if (!host) return;
+    host.allowTyping(true);
+    setTimeout(() => addr.focus(), 80);
+  });
+  document.getElementById('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!host) return;
+    const r = await host.setServer(addr.value);
+    if (!r.ok) {
+      sub.textContent = r.error;
+      sub.classList.add('err');
+    }
+  });
+  document.getElementById('quit').addEventListener('click', () => host && host.close());
+  if (FULL) document.getElementById('quit').title = '关闭全屏字幕';
+  // 按住空白处拖动整个浮窗
+  const panel = document.getElementById('panel');
+  let drag = null;
+  panel.addEventListener('pointerdown', (e) => {
+    if (!host || FULL || e.button !== 0 || e.target.closest('form')) return;
+    drag = { sx: e.screenX, sy: e.screenY, x: window.screenX, y: window.screenY, w: window.outerWidth, h: window.outerHeight };
+    panel.setPointerCapture(e.pointerId);
+  });
+  panel.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    host.setBounds({ x: drag.x + e.screenX - drag.sx, y: drag.y + e.screenY - drag.sy, width: drag.w, height: drag.h });
+  });
+  panel.addEventListener('pointerup', () => { drag = null; });
+</script>
+</body>
+</html>

@@ -1,0 +1,663 @@
+/*
+  大屏字幕的样式。单独放在一个文件里：字幕变成"小窗"时，小窗口也要加载同一份样式。
+
+  字体：Inter（开源字体，SIL OFL 许可，见 fonts/Inter-OFL.txt），随程序一起提供，不用联网下载。
+  只包含拉丁字母（西语的 á é ñ ¿ ¡ « » 都有）；万一出现别的文字，会自动用系统字体显示。
+*/
+@font-face {
+  font-family: 'Caption Inter';
+  src: url('fonts/inter-latin-opsz.woff2') format('woff2-variations'),
+       url('fonts/inter-latin-opsz.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --font-caption: 'Caption Inter', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  color-scheme: dark;
+}
+
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+/* ====== 字幕区域 ====== */
+.stage {
+  /* 颜色（深色，默认） */
+  --bg: #0f1213;
+  --fg: #f7f8f7;
+  --dim: #a9b1ae;
+  --accent: #45d29a;
+  --bad: #ff7d6e;
+  --ui-bg: rgba(23, 27, 28, 0.92);
+  --ui-solid: #171b1c;
+  --ui-fg: #edf0ee;
+  --ui-dim: #9aa5a2;
+  --ui-line: rgba(255, 255, 255, 0.1);
+  --ui-hover: rgba(255, 255, 255, 0.1);
+  --ui-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  /* 尺寸（程序按窗口大小算好后覆盖这些值） */
+  --fs: 48px;
+  --lh: 61px;
+  --vp-w: 90vw;
+  --vp-h: 183px;
+  --fade: 12px;
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-caption);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: background-color 0.4s ease;
+}
+.stage[data-theme='black'] {
+  --bg: #000;
+  --fg: #fff;
+  --dim: #a9b0ae;
+  --ui-bg: rgba(20, 24, 25, 0.93);
+  --ui-solid: #141819;
+}
+.stage[data-theme='light'] {
+  --bg: #f6f5f1;
+  --fg: #16181d;
+  --dim: #686d77;
+  --accent: #059669;
+  --bad: #dc2626;
+  --ui-bg: rgba(255, 255, 255, 0.94);
+  --ui-solid: #ffffff;
+  --ui-fg: #1f2329;
+  --ui-dim: #6b7280;
+  --ui-line: rgba(0, 0, 0, 0.09);
+  --ui-hover: rgba(0, 0, 0, 0.06);
+  --ui-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+.stage.idle { cursor: none; }
+
+/*
+  字幕像直播字幕一样一行一行往上滚：
+  viewport = 看得见的那几行；flow = 全部文字（底部对齐）；roll = 往上滚的动画。
+  最上面一小条做了渐隐，滚出去的行是慢慢消失的，不是被"切掉"。
+*/
+.viewport {
+  position: relative;
+  width: var(--vp-w);
+  height: var(--vp-h);
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade));
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--fade));
+  transition: opacity 0.25s ease;
+}
+.viewport.fading {
+  opacity: 0;
+  transition: opacity var(--fade-ms, 1.2s) ease;
+}
+.roll {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  will-change: transform;
+}
+.flow {
+  position: relative;
+  font-size: var(--fs);
+  line-height: var(--lh);
+  font-weight: 560;
+  font-optical-sizing: auto;
+  font-kerning: normal;
+  letter-spacing: -0.006em;
+  color: var(--dim);
+  text-align: left;
+  overflow-wrap: break-word;
+  will-change: transform;
+}
+/* 最新的一段是亮白色，之前的慢慢变成浅灰（投影上也还看得清，给读得慢的人） */
+.seg { transition: color 0.9s ease; }
+.seg.new { color: var(--fg); transition-duration: 0.15s; }
+/* 每个词按说话的节奏淡入 */
+.w { opacity: 0; }
+.w.on { opacity: 1; transition: opacity 0.2s ease-out; }
+
+/*
+  ====== 字幕的样子（工具栏「样式」里选的，4.9） ======
+  文字颜色（data-ink）、位置（data-align）、加粗（data-bold）、描边（data-outline）、旧字变暗（data-dim）。
+  选了颜色以后，"旧字"的颜色是同一种颜色调暗一点；浅色背景上用深一些的同色系，不会看不见。
+*/
+.stage { --edge: rgba(0, 0, 0, 0.92); }
+.stage[data-theme='light'] { --edge: rgba(255, 255, 255, 0.95); }
+.stage[data-ink='white'] { --fg: #ffffff; }
+.stage[data-ink='yellow'] { --fg: #ffe45c; }
+.stage[data-ink='cyan'] { --fg: #9df4e7; }
+.stage[data-ink='green'] { --fg: #a5f29b; }
+.stage[data-ink='orange'] { --fg: #ffc27a; }
+.stage[data-theme='light'][data-ink='white'] { --fg: #000000; }
+.stage[data-theme='light'][data-ink='yellow'] { --fg: #6b4f00; }
+.stage[data-theme='light'][data-ink='cyan'] { --fg: #005f6b; }
+.stage[data-theme='light'][data-ink='green'] { --fg: #14601c; }
+.stage[data-theme='light'][data-ink='orange'] { --fg: #8a4200; }
+.stage[data-ink]:not([data-ink='auto']) { --dim: color-mix(in srgb, var(--fg) 62%, var(--bg)); }
+/* 位置（4.10）：整块字幕在窗口里的位置；字一直是从左往右写的（一行写满再换行，正在写的那一行不会左右跳） */
+.stage[data-align='left'] .viewport { justify-self: start; margin-left: var(--pad-x, 0px); }
+.stage[data-align='right'] .viewport { justify-self: end; margin-right: var(--pad-x, 0px); }
+.stage[data-bold='on'] .flow { font-weight: 720; }
+.stage[data-dim='off'] .flow { color: var(--fg); }
+.stage[data-outline='on'] .flow {
+  text-shadow:
+    0.045em 0.045em 0 var(--edge), -0.045em 0.045em 0 var(--edge), 0.045em -0.045em 0 var(--edge), -0.045em -0.045em 0 var(--edge),
+    0 0.06em 0 var(--edge), 0 -0.06em 0 var(--edge), 0.06em 0 0 var(--edge), -0.06em 0 0 var(--edge),
+    0 0.08em 0.16em var(--edge);
+}
+
+/*
+  ====== 开始之前 ======
+  不在屏幕中间放一行大字（唱诗的时候两侧大屏一直亮着它，太抢眼）：在第一条字幕会出现的那一行的开头，
+  放一根慢慢明暗的光标和一句小字。讲道开始，字就从这里写出来。
+*/
+.waiting {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: var(--lh);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--fs) * 0.34);
+  font-size: max(13px, calc(var(--fs) * 0.46));
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.004em;
+  color: var(--dim);
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+.stage:not([data-state='waiting']) .waiting {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s ease, visibility 0s linear 0.12s;
+}
+.caret {
+  flex: none;
+  width: max(3px, calc(var(--fs) * 0.075));
+  height: calc(var(--fs) * 0.86);
+  border-radius: 99px;
+  background: var(--accent);
+  animation: caret 2.4s linear infinite;
+}
+@keyframes caret {
+  0%, 48% { opacity: 1; }
+  60%, 88% { opacity: 0.15; }
+  100% { opacity: 1; }
+}
+/* 讲过一段、现在没有字幕：只留那根光标，暗一点 */
+.stage.resting .waiting { opacity: 1; visibility: visible; transition: opacity 0.9s ease 0.2s; }
+.stage.resting:not([data-state='waiting']) .waiting { opacity: 0.55; }
+.stage.resting:not([data-state='waiting']) .waiting span { display: none; }
+
+/* ====== 断线提示（连着的时候不显示） ====== */
+.badge {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  font: 500 clamp(11px, calc(var(--fs) * 0.3), 15px) / 1 var(--font-ui);
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 14%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.badge .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.badge.down { opacity: 1; }
+
+/* ====== 工具栏（鼠标移上来才出现） ====== */
+.toolbar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ui-bg);
+  color: var(--ui-fg);
+  border: 1px solid var(--ui-line);
+  box-shadow: var(--ui-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  font: 500 12.5px/1 var(--font-ui);
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+  transform-origin: top right;
+  pointer-events: none;
+  visibility: hidden; /* 藏起来的时候按 Tab 也走不到上面的按钮 */
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0s linear 0.18s;
+}
+.stage.show-ui .toolbar { opacity: 1; transform: none; pointer-events: auto; visibility: visible; transition-delay: 0s; }
+.tb {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tb:hover { background: var(--ui-hover); }
+.tb:active { transform: translateY(0.5px); }
+.tb:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tb svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tb .glyph { font: 650 13px/1 var(--font-caption); letter-spacing: -0.02em; }
+.tb.primary {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: color-mix(in srgb, var(--accent) 75%, var(--ui-fg));
+}
+.tb.primary:hover { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+.tb-sep { width: 1px; height: 18px; margin: 0 4px; background: var(--ui-line); }
+.tb-status { display: inline-flex; align-items: center; gap: 7px; padding: 0 8px 0 8px; color: var(--ui-dim); }
+.tb-status .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ui-dim); }
+.stage[data-conn='live'] .tb-status .dot { background: var(--accent); }
+.stage[data-conn='down'] .tb-status .dot { background: var(--bad); }
+.stage.compact .tb-label { display: none; }
+.stage.compact .tb { padding: 0 8px; }
+/* 手机上：只留字号和样式（浮窗、全屏、分句是给大屏用的） */
+.stage.handheld .toolbar :is([data-act='pip'], [data-act='breaks'], [data-act='fullscreen'], [data-act='clear']) { display: none; }
+.stage.handheld .style-panel :is([data-set='align'], [data-set='width'], [data-toggle='breaks'], [data-toggle='outline']) { display: none; }
+.stage.handheld .tb { height: 40px; padding: 0 14px; }
+.stage.handheld .sp { height: 36px; padding: 0 11px; }
+.stage.handheld .sw { width: 28px; height: 28px; margin: 4px; }
+.stage.in-pip [data-only='main'] { display: none; }
+.stage:not(.in-pip) [data-only='pip'] { display: none; }
+
+/* ====== 样式面板（点工具栏的「样式」，它出现在工具栏的位置上；窗口很扁时自动换行、可以滚动） ====== */
+.style-panel {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 14px;
+  max-width: calc(100% - 20px);
+  max-height: calc(100% - 20px);
+  overflow: auto;
+  padding: 6px 8px 6px 12px;
+  border-radius: 12px;
+  background: var(--ui-bg);
+  color: var(--ui-fg);
+  border: 1px solid var(--ui-line);
+  box-shadow: var(--ui-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  font: 500 12.5px/1 var(--font-ui);
+  cursor: default;
+}
+.style-panel[hidden] { display: none; }
+.stage.styling .toolbar { opacity: 0; pointer-events: none; }
+.sp-group { display: inline-flex; align-items: center; gap: 4px; }
+.sp-label { margin-right: 4px; color: var(--ui-dim); white-space: nowrap; }
+.sw {
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin: 3px;
+  padding: 0;
+  border: 1px solid rgba(128, 128, 128, 0.55);
+  border-radius: 50%;
+  background: var(--sw, #888);
+  cursor: pointer;
+}
+.sw:hover { transform: scale(1.12); }
+.sw:focus-visible, .sp:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sw[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--ui-solid), 0 0 0 4px var(--accent); }
+.sw[data-ink='auto'] { background: linear-gradient(135deg, #f7f8fa 50%, #16181d 50%); }
+.sw[data-ink='white'] { --sw: #ffffff; }
+.sw[data-ink='yellow'] { --sw: #ffe45c; }
+.sw[data-ink='cyan'] { --sw: #9df4e7; }
+.sw[data-ink='green'] { --sw: #a5f29b; }
+.sw[data-ink='orange'] { --sw: #ffc27a; }
+.sw[data-panel='black'] { --sw: #111215; }
+.sw[data-panel='blue'] { --sw: #0b2050; }
+.sw[data-panel='green'] { --sw: #0a3327; }
+.sw[data-panel='wine'] { --sw: #4a0f1c; }
+.sw[data-theme-pick='dark'] { --sw: #0f1213; }
+.sw[data-theme-pick='black'] { --sw: #000000; }
+.sw[data-theme-pick='light'] { --sw: #f6f5f1; }
+.sp {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sp:hover { background: var(--ui-hover); }
+.sp svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.sp b { font: 800 13.5px/1 var(--font-caption); }
+.sp-outline { font: 800 13.5px/1 var(--font-caption); color: var(--ui-solid); text-shadow: 1px 1px 0 var(--ui-fg), -1px 1px 0 var(--ui-fg), 1px -1px 0 var(--ui-fg), -1px -1px 0 var(--ui-fg); }
+.sp-dim { font: 700 13.5px/1 var(--font-caption); }
+.sp-dim i { font-style: normal; opacity: 0.45; }
+.sp[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 22%, transparent); color: color-mix(in srgb, var(--accent) 78%, var(--ui-fg)); }
+.sp.primary { background: var(--accent); color: #04261a; }
+.sp.primary:hover { filter: brightness(1.06); background: var(--accent); }
+.sp-end { margin-left: auto; }
+.stage.compact .sp-label, .stage.compact .sp-text { display: none; }
+.stage.compact .style-panel { gap: 4px 8px; padding: 4px 6px; }
+
+/* ====== 提示条 ====== */
+.toast {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 11;
+  max-width: min(88%, 560px);
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--ui-bg);
+  color: var(--ui-fg);
+  border: 1px solid var(--ui-line);
+  box-shadow: var(--ui-shadow);
+  font: 500 13px/1.35 var(--font-ui);
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -6px);
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+/* 控制端点「标出来」（4.11）：在屏幕中间大大地显示这一块是哪个 */
+.toast.big { top: 50%; max-width: 90%; padding: 0.45em 0.9em; font: 700 clamp(26px, 7vh, 80px)/1.2 var(--font-ui); transform: translate(-50%, -50%); background: #0f1213; color: #fff; border: 3px solid var(--accent); }
+.toast.big.on { transform: translate(-50%, -50%); }
+
+/* ====== 对话框（这台电脑还不能开小窗时的说明） ====== */
+.dialog {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+.dialog[hidden] { display: none; }
+.dialog-card {
+  width: min(600px, calc(100% - 32px));
+  max-height: calc(100% - 24px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 22px 24px 18px;
+  border-radius: 16px;
+  background: var(--ui-solid);
+  color: var(--ui-fg);
+  border: 1px solid var(--ui-line);
+  box-shadow: var(--ui-shadow);
+  font: 400 14px/1.65 var(--font-ui);
+  -webkit-user-select: text;
+  user-select: text;
+}
+.dialog-card h2 { margin: 0 0 6px; font-size: 17px; font-weight: 650; }
+.dialog-card p { margin: 6px 0; }
+.dialog-card ol { margin: 8px 0; padding-left: 22px; }
+.dialog-card li { margin: 4px 0; }
+.dialog-card .muted { color: var(--ui-dim); font-size: 13px; }
+.dialog-card code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--ui-hover);
+  -webkit-user-select: all;
+  user-select: all;
+  word-break: break-all;
+}
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+.dialog-card h3 { margin: 16px 0 4px; font-size: 14.5px; font-weight: 650; }
+.dialog-card .way[hidden] { display: none; }
+.dialog-card .way + .way { border-top: 1px solid var(--ui-line); margin-top: 12px; }
+.cmd-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cmd-line code { flex: 1 1 260px; padding: 6px 8px !important; }
+.btn.small { height: 26px; padding: 0 10px; font-size: 12.5px; vertical-align: middle; }
+.btn {
+  appearance: none;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--ui-line);
+  background: transparent;
+  color: var(--ui-fg);
+  font: 500 13.5px/1 var(--font-ui);
+  cursor: pointer;
+}
+.btn:hover { background: var(--ui-hover); }
+.btn.primary { background: var(--accent); border-color: transparent; color: #04261a; }
+.btn.primary:hover { filter: brightness(1.06); }
+
+/* ====== 字幕在小窗里时，原来网页上显示的说明 ====== */
+.parked {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: #0f1213;
+  color: #edf0ee;
+  font-family: var(--font-ui);
+}
+.parked[hidden] { display: none; }
+.parked-card { width: min(540px, 100%); text-align: center; }
+.parked-art {
+  position: relative;
+  width: 148px;
+  height: 84px;
+  margin: 0 auto 28px;
+  border-radius: 8px;
+  background: #20272a;
+}
+/* 一张幻灯片，下面压着一条字幕 */
+.parked-art::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: 15px;
+  width: 58px;
+  height: 6px;
+  border-radius: 3px;
+  background: #56625f;
+  box-shadow: 0 13px 0 -1px #3a4543, 26px 13px 0 -1px #3a4543;
+}
+.parked-art::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 9px;
+  height: 17px;
+  border-radius: 4px;
+  background: #45d29a;
+}
+.parked h1 { margin: 0 0 12px; font-size: 22px; font-weight: 650; letter-spacing: -0.01em; }
+.parked p { margin: 0 0 8px; color: #a9b1ae; font-size: 14.5px; line-height: 1.7; }
+.parked b { color: #edf0ee; font-weight: 600; }
+.parked-last {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #171b1c;
+  color: #d5dbd8;
+  font: 500 14px/1.5 var(--font-caption);
+  text-align: left;
+  min-height: 21px;
+}
+.parked-last::before {
+  content: attr(data-label);
+  display: block;
+  margin-bottom: 4px;
+  font: 500 12.5px/1.3 var(--font-ui);
+  color: #9aa5a2;
+}
+.parked-actions { display: flex; justify-content: center; gap: 10px; margin-top: 22px; }
+.parked .btn { --ui-line: rgba(255, 255, 255, 0.14); --ui-fg: #edf0ee; --ui-hover: rgba(255, 255, 255, 0.08); --accent: #45d29a; }
+.parked .hint { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; margin-top: 16px; font-size: 12.5px; color: #9aa5a2; }
+.parked-remote { margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(255, 255, 255, 0.1); text-align: left; }
+.parked-remote[hidden] { display: none; }
+.parked-remote p { font-size: 13px; }
+.parked code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #20272a;
+  color: #edf0ee;
+  -webkit-user-select: all;
+  user-select: all;
+  word-break: break-all;
+}
+.parked .conn { display: inline-flex; align-items: center; gap: 6px; }
+.parked .conn::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9aa5a2; }
+.parked .conn[data-conn='live']::before { background: #45d29a; }
+.parked .conn[data-conn='down']::before { background: #ff7d6e; }
+
+kbd {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom-width: 2px;
+  font: 600 11.5px/1.4 var(--font-ui);
+  text-align: center;
+}
+
+/* ====== 字幕浮窗（桌面小程序：display.html?overlay=1）：半透明圆角字幕条，透出后面的 PPT ====== */
+html.overlay,
+html.overlay body { background: transparent; }
+html.overlay .stage {
+  --panel-alpha: 0.8; /* 背景不透明度：工具栏上的"透明度"滑块调这个 */
+  --panel-rgb: 17, 18, 21; /* 背景颜色：「样式」里选 */
+  background: rgba(var(--panel-rgb), var(--panel-alpha));
+  border: 1px solid rgba(255, 255, 255, calc(0.1 * var(--panel-alpha)));
+  border-radius: 16px;
+  box-sizing: border-box;
+  cursor: grab;
+}
+/* 文字默认白色（4.9 以前是青色）；"旧字"是同一种颜色稍微暗一点（半透明，背景是什么颜色都合适） */
+html.overlay .stage[data-ink] { --dim: color-mix(in srgb, var(--fg) 74%, transparent); }
+html.overlay .stage[data-panel='blue'] { --panel-rgb: 11, 32, 80; }
+html.overlay .stage[data-panel='green'] { --panel-rgb: 10, 51, 39; }
+html.overlay .stage[data-panel='wine'] { --panel-rgb: 74, 15, 28; }
+/* 没有字幕时自动隐去（「样式」→「空时隐藏」）；字幕来了、鼠标移上来，马上出现。
+   不是完全透明：完全透明的地方有的系统收不到鼠标，就调不出工具栏了 */
+html.overlay .stage { transition: background-color 0.18s ease, border-color 0.18s ease; }
+html.overlay .stage.resting[data-rest='on']:not(.show-ui, .styling, .moving, .resizing) { --panel-alpha: 0.012 !important; transition-duration: 0.9s; }
+html.overlay .stage[data-rest='on'] .waiting span { transition: opacity 0.5s ease; }
+html.overlay .stage.resting[data-rest='on']:not(.show-ui, .styling, .moving, .resizing) .waiting span { opacity: 0; }
+html.overlay .stage.moving { cursor: grabbing; }
+html.overlay .stage.idle { cursor: none; }
+html.overlay .flow {
+  font-weight: 500;
+  /* 背景调得越透明，字的阴影越重，PPT 上也看得清 */
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 calc(10px * (1 - var(--panel-alpha))) rgba(0, 0, 0, calc(0.95 - 0.6 * var(--panel-alpha)));
+}
+
+/* 字幕浮窗的工具栏：只有 透明度、字号、关闭 */
+.tb-range { gap: 8px; cursor: default; }
+.tb-range:hover { background: transparent; }
+.tb-range input[type='range'] {
+  width: 110px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.tb-val { min-width: 3.2em; text-align: right; color: var(--ui-dim); font-variant-numeric: tabular-nums; }
+.tb-icon { padding: 0 8px; }
+.stage.compact .tb-range input[type='range'] { width: 80px; }
+
+/* 打开字幕浮窗时的下载进度条 */
+.ov-bar { height: 6px; margin: 12px 0 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.ov-bar[hidden] { display: none; }
+.ov-bar span { display: block; height: 100%; width: 2%; border-radius: 3px; background: var(--accent); transition: width 0.4s ease; }
+.tb .ink-bar { stroke: var(--fg); }
+html.overlay [data-not='overlay'],
+html:not(.overlay) [data-only='overlay'] { display: none; }
+/* 全屏字幕（display.html?full=1，4.11）：没有"小窗"；桌面小程序打开的还有"换屏幕"、关闭，不用浏览器的"全屏" */
+html.full [data-act='pip'],
+html.full.app [data-act='fullscreen'],
+html:not(.full) [data-only='app-full'],
+html.full:not(.app) [data-only='app-full'] { display: none; }
+.tb[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 20%, transparent); color: color-mix(in srgb, var(--accent) 75%, var(--ui-fg)); }
+
+/* 拖边缘改大小（只有字幕浮窗有） */
+.rz { position: absolute; z-index: 12; }
+html:not(.overlay) .rz { display: none; }
+.rz[data-edge='n'], .rz[data-edge='s'] { left: 16px; right: 16px; height: 8px; cursor: ns-resize; }
+.rz[data-edge='n'] { top: 0; }
+.rz[data-edge='s'] { bottom: 0; }
+.rz[data-edge='e'], .rz[data-edge='w'] { top: 16px; bottom: 16px; width: 8px; cursor: ew-resize; }
+.rz[data-edge='e'] { right: 0; }
+.rz[data-edge='w'] { left: 0; }
+.rz[data-edge='ne'], .rz[data-edge='nw'], .rz[data-edge='se'], .rz[data-edge='sw'] { width: 16px; height: 16px; }
+.rz[data-edge='ne'] { top: 0; right: 0; cursor: nesw-resize; }
+.rz[data-edge='sw'] { bottom: 0; left: 0; cursor: nesw-resize; }
+.rz[data-edge='nw'] { top: 0; left: 0; cursor: nwse-resize; }
+.rz[data-edge='se'] { bottom: 0; right: 0; cursor: nwse-resize; }
+html.overlay .stage.show-ui .rz[data-edge='se']::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid rgba(255, 255, 255, 0.35);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.35);
+  border-bottom-right-radius: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .w.on, .seg, .viewport, .viewport.fading, .toolbar, .toast, .waiting { transition: none !important; }
+  .caret { animation: none; }
+}

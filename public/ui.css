@@ -1,0 +1,79 @@
+/*
+  首页和控制端共用的样子（大屏的样子在 display.css）。
+  控制室里光线暗：深色背景，只有一种强调色（绿），黄和红只在需要人注意时出现。
+  西语、数字用和大屏一样的 Inter（随程序带着，不用联网）；中文用系统字体。
+*/
+@font-face {
+  font-family: 'Caption Inter';
+  src: url('fonts/inter-latin-opsz.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0020-007E, U+00A0-024F;
+}
+:root {
+  --bg: #0f1213;
+  --panel: #171b1c;
+  --panel-2: #20272a;
+  --line: #2b3335;
+  --text: #edf0ee;
+  --muted: #9aa5a2;
+  --accent: #45d29a;
+  --on-accent: #06251a;
+  --live: #ff7d6e;
+  --ok: #45d29a;
+  --warn: #f2b84f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font: 15px/1.55 'Caption Inter', -apple-system, 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 26px 22px 40px;
+}
+h1 { font-size: 19px; font-weight: 650; letter-spacing: .01em; line-height: 1.3; margin: 0; }
+h2 { font-size: 14px; font-weight: 650; line-height: 1.4; margin: 0; }
+a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+button, .btn {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 38px; padding: 0 15px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); color: var(--text);
+  font: inherit; font-size: 14px; font-weight: 600; line-height: 1; text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+button:hover, .btn:hover { border-color: #46524f; }
+button:active, .btn:active { transform: translateY(1px); }
+button:disabled { opacity: .5; cursor: default; transform: none; }
+.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.primary:hover { background: #5cdeaa; border-color: transparent; }
+button:focus-visible, .btn:focus-visible, textarea:focus-visible, select:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 9px; }
+select, textarea, input[type='text'] {
+  width: 100%; max-width: 100%; min-height: 40px; background: var(--panel); color: var(--text); border: 1px solid var(--line);
+  border-radius: 9px; padding: 8px 11px; font: inherit; font-size: 14px; line-height: 1.5;
+}
+/* 下拉框：右边的小箭头自己画，Windows、Mac 上一个样子 */
+select {
+  appearance: none; padding-right: 34px; text-overflow: ellipsis; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%239aa5a2' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+select option, select optgroup { background: var(--panel); color: var(--text); }
+summary { list-style: none; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary::after {
+  content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 4px 3px 10px;
+  border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .16s ease;
+}
+details[open] > summary::after { transform: translateY(3px) rotate(225deg); }
+select:hover:not(:disabled), textarea:hover, input[type='text']:hover:not(:disabled) { border-color: #46524f; }
+input::placeholder, textarea::placeholder { color: #7f8a87; }
+select:disabled, input:disabled { opacity: .55; cursor: default; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+.dot.on { background: var(--ok); }
+.dot.off { background: var(--live); }
+.hint { font-size: 13px; color: var(--muted); line-height: 1.6; }
+.hint:empty { display: none; }
+code { font: inherit; background: var(--panel-2); padding: 1px 6px; border-radius: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

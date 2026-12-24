@@ -1,0 +1,1541 @@
+# 圣经术语表：中文（和合本）→ 西班牙语（NVI，Nueva Versión Internacional 的说法）
+#
+# 教会用 Reina-Valera 1960 的：在 .env 里写 SPANISH_BIBLE=RVR1960，系统会用 glossary-rvr1960.tsv 里的说法盖过这里的。
+# 自己教会的人名、团契名字、想改的译法：写在 my-terms.tsv 里（格式和这里一样），升级时不会被盖掉。
+#
+# 格式：每行四列，用 Tab 键隔开：   中文  <Tab>  Español  <Tab>  选项  <Tab>  备注
+#   选项（可以不填，多个用逗号隔开）：
+#     nodeepl  不放进 DeepL 术语表（一词多义、动词名词不定的词，只给大语言模型作提示）
+#     nofuzzy  不做"拼音比对"自动纠错
+#     fuzzy    两个字的词也做拼音比对纠错（默认只对三个字以上的词做，两个字的词误纠风险大）
+#     nophrase 不放进 Azure 识别热词（很常见、本来就认得对的词；整句经文）
+#     verse    常被引用的经文：第二列写的是出处，翻译引擎按会众用的那个译本来写
+#     @士师记  只有正在讲这卷书的时候才放进识别热词（换成别的书卷名也行）
+#
+# 这个表的用途：
+#   1. 翻译时把句子里出现的术语告诉翻译引擎（DeepL 会强制使用，大语言模型作为提示）
+#   2. 三个字以上的词会自动纠正识别出来的同音/近音错字（例如 一马内力→以马内利、法力赛人→法利赛人）
+#   3. 断句时不会从这些词中间切开
+#   4. 识别时作为 Azure 热词（书卷名、人名、地名优先），这些词更容易认对
+# 修改后保存即可，服务器会自动重新读取，不用重启。
+#
+# ===== 旧约书卷 =====
+创世记	Génesis
+出埃及记	Éxodo
+利未记	Levítico
+民数记	Números
+申命记	Deuteronomio
+约书亚记	Josué
+士师记	Jueces
+路得记	Rut
+撒母耳记上	1 Samuel
+撒母耳记下	2 Samuel
+列王纪上	1 Reyes
+列王纪下	2 Reyes
+历代志上	1 Crónicas
+历代志下	2 Crónicas
+以斯拉记	Esdras
+尼希米记	Nehemías
+以斯帖记	Ester
+约伯记	Job
+诗篇	Salmos
+箴言	Proverbios
+传道书	Eclesiastés
+雅歌	Cantares
+以赛亚书	Isaías
+耶利米书	Jeremías
+耶利米哀歌	Lamentaciones
+以西结书	Ezequiel
+但以理书	Daniel
+何西阿书	Oseas
+约珥书	Joel
+阿摩司书	Amós
+俄巴底亚书	Abdías
+约拿书	Jonás
+弥迦书	Miqueas
+那鸿书	Nahum
+哈巴谷书	Habacuc
+西番雅书	Sofonías
+哈该书	Hageo
+撒迦利亚书	Zacarías
+玛拉基书	Malaquías
+# ===== 新约书卷 =====
+马太福音	Mateo
+马可福音	Marcos
+路加福音	Lucas
+约翰福音	Juan
+使徒行传	Hechos
+罗马书	Romanos
+哥林多前书	1 Corintios
+哥林多后书	2 Corintios
+加拉太书	Gálatas
+以弗所书	Efesios
+腓立比书	Filipenses
+歌罗西书	Colosenses
+帖撒罗尼迦前书	1 Tesalonicenses
+帖撒罗尼迦后书	2 Tesalonicenses
+提摩太前书	1 Timoteo
+提摩太后书	2 Timoteo
+提多书	Tito
+腓利门书	Filemón
+希伯来书	Hebreos
+雅各书	Santiago
+彼得前书	1 Pedro
+彼得后书	2 Pedro
+约翰一书	1 Juan
+约翰二书	2 Juan
+约翰三书	3 Juan
+犹大书	Judas
+启示录	Apocalipsis
+旧约	Antiguo Testamento
+新约	Nuevo Testamento	nodeepl	也可能是"新的约 nuevo pacto"，交给 LLM 按上下文判断
+# ===== 神的名称 =====
+上帝	Dios
+天父	Padre celestial
+圣父	el Padre
+圣子	el Hijo
+圣灵	Espíritu Santo
+三位一体	Trinidad
+耶和华	Señor
+主耶稣基督	Señor Jesucristo
+主耶稣	Señor Jesús
+耶稣基督	Jesucristo
+耶稣	Jesús
+基督	Cristo
+弥赛亚	Mesías
+以马内利	Emanuel
+救主	Salvador
+救世主	Salvador	nofuzzy	不做拼音纠错：会把"就是主"误改成"救世主"
+神的儿子	Hijo de Dios
+人子	Hijo del hombre	nodeepl
+神的羔羊	Cordero de Dios
+好牧人	buen pastor
+道成肉身	el Verbo hecho hombre
+以色列的圣者	el Santo de Israel
+万军之耶和华	Señor de los Ejércitos
+救赎主	Redentor
+奇妙策士	Consejero admirable		赛 9:6
+永在的父	Padre eterno		赛 9:6
+和平的君	Príncipe de paz		赛 9:6
+受苦的仆人	Siervo sufriente
+# ===== 旧约人物 =====
+亚当	Adán
+夏娃	Eva
+该隐	Caín
+亚伯	Abel	nodeepl	注意和"亚伯拉罕"区分
+以诺	Enoc
+挪亚	Noé
+诺亚	Noé
+挪亚方舟	arca de Noé
+诺亚方舟	arca de Noé
+亚伯拉罕	Abraham
+亚伯兰	Abram
+撒拉	Sara
+撒莱	Sarai
+夏甲	Agar
+以实玛利	Ismael
+以撒	Isaac
+利百加	Rebeca
+以扫	Esaú
+雅各	Jacob	nodeepl	旧约是 Jacob，新约使徒是 Jacobo/Santiago，交给 LLM 判断
+拉结	Raquel
+约瑟	José
+便雅悯	Benjamín
+利未	Leví
+摩西	Moisés
+亚伦	Aarón
+法老	Faraón
+约书亚	Josué
+迦勒	Caleb
+喇合	Rajab
+基甸	Gedeón
+参孙	Sansón
+路得	Rut
+拿俄米	Noemí
+波阿斯	Booz
+哈拿	Ana
+撒母耳	Samuel
+扫罗	Saúl	nodeepl	旧约扫罗王是 Saúl，保罗原名扫罗是 Saulo
+大卫	David
+约拿单	Jonatán
+歌利亚	Goliat
+拔示巴	Betsabé
+拿单	Natán
+所罗门	Salomón
+以利亚	Elías
+以利沙	Eliseo
+亚哈	Acab
+耶洗别	Jezabel
+约伯	Job
+以赛亚	Isaías
+耶利米	Jeremías
+以西结	Ezequiel
+但以理	Daniel
+约拿	Jonás
+以斯帖	Ester
+末底改	Mardoqueo
+尼希米	Nehemías
+以斯拉	Esdras
+尼布甲尼撒	Nabucodonosor
+乌西雅	Uzías
+约坦	Jotán	nodeepl	犹大王；识别常写成"约旦"（那是约旦河 Jordán），交给 LLM 按上下文判断
+亚哈斯	Acaz
+希西家	Ezequías
+# ===== 新约人物 =====
+马利亚	María
+抹大拉的马利亚	María Magdalena
+施洗约翰	Juan el Bautista
+约翰	Juan
+彼得	Pedro
+西门彼得	Simón Pedro
+安得烈	Andrés
+腓力	Felipe
+拿但业	Natanael
+多马	Tomás
+马太	Mateo
+马可	Marcos
+路加	Lucas
+犹大	Judá (tribu, reino) / Judas (discípulo)	nodeepl	旧约里是犹大支派、犹大国（Judá）；新约里多半是加略人犹大（Judas）
+加略人犹大	Judas Iscariote
+保罗	Pablo
+巴拿巴	Bernabé
+提摩太	Timoteo
+提多	Tito
+西拉	Silas
+司提反	Esteban
+亚居拉	Aquila
+百基拉	Priscila
+亚波罗	Apolos
+拉撒路	Lázaro
+马大	Marta
+尼哥底母	Nicodemo
+撒该	Zaqueo
+彼拉多	Pilato
+希律	Herodes
+该亚法	Caifás
+巴拉巴	Barrabás
+哥尼流	Cornelio
+以利沙伯	Elisabet
+撒迦利亚	Zacarías
+西缅	Simeón
+# ===== 地名 =====
+耶路撒冷	Jerusalén
+伯利恒	Belén
+拿撒勒	Nazaret
+加利利	Galilea
+加利利海	mar de Galilea
+犹太人	judíos
+犹太	Judea	nodeepl	"犹太人"要译成 judíos，单独的"犹太"才是 Judea
+撒玛利亚人	samaritanos
+撒玛利亚	Samaria
+好撒玛利亚人	buen samaritano
+约旦河	río Jordán
+埃及	Egipto
+巴比伦	Babilonia
+以色列人	israelitas
+以色列	Israel
+迦南	Canaán
+西奈山	monte Sinaí
+各各他	Gólgota	nofuzzy	不做拼音纠错：会把"哥哥他"误改成"各各他"
+客西马尼园	huerto de Getsemaní
+客西马尼	Getsemaní
+橄榄山	monte de los Olivos
+伊甸园	jardín del Edén
+迦百农	Capernaúm
+伯大尼	Betania
+耶利哥	Jericó
+所多玛	Sodoma
+蛾摩拉	Gomorra
+尼尼微	Nínive
+锡安	Sión
+红海	mar Rojo
+迦拿	Caná
+大马色	Damasco
+大马士革	Damasco
+哥林多	Corinto
+以弗所	Éfeso
+腓立比	Filipos
+加拉太	Galacia
+歌罗西	Colosas
+帖撒罗尼迦	Tesalónica
+安提阿	Antioquía
+雅典	Atenas
+拔摩	Patmos
+亚述	Asiria	fuzzy	两个字也纠正读音完全相同的写法（亚数）
+死海	mar Muerto
+# ===== 神学与教会用语 =====
+哈利路亚	aleluya
+阿们	amén
+阿门	amén
+和散那	hosanna
+以便以谢	Ebenezer
+恩典	gracia
+救恩	salvación
+救赎	redención
+赎罪	expiación
+赦罪	perdón de pecados
+赦免	perdón	nodeepl
+因信称义	justificación por la fe
+称义	justificación	nodeepl	常作动词"被称义 ser justificados"，只作为提示
+成圣	santificación	nodeepl
+重生	nuevo nacimiento	nodeepl	动词时译 nacer de nuevo
+悔改	arrepentimiento	nodeepl	动词时译 arrepentirse
+信心	fe
+盼望	esperanza
+慈爱	gran amor
+怜悯	misericordia
+公义	justicia
+圣洁	santidad
+荣耀	gloria
+平安	paz
+喜乐	alegría
+永生	vida eterna
+天国	reino de los cielos
+神的国	reino de Dios
+福音	evangelio
+十字架	cruz
+宝血	preciosa sangre
+复活	resurrección	nodeepl	动词时译 resucitar
+审判	juicio
+末世	últimos tiempos
+天堂	cielo
+地狱	infierno
+撒但	Satanás
+撒旦	Satanás
+魔鬼	diablo
+天使	ángel
+罪孽	iniquidad
+过犯	transgresiones
+律法	ley
+先知	profeta
+使徒	apóstol
+门徒	discípulos	nodeepl
+法利赛人	fariseos
+撒都该人	saduceos
+文士	maestros de la ley
+税吏	recaudadores de impuestos
+祭司	sacerdote
+大祭司	sumo sacerdote
+利未人	levita
+圣殿	templo
+会幕	Tienda de reunión
+约柜	arca del pacto
+祭坛	altar
+燔祭	holocausto
+逾越节	Pascua
+五旬节	Pentecostés
+住棚节	fiesta de las Enramadas
+安息日	sábado
+割礼	circuncisión
+洗礼	bautismo
+浸礼	bautismo
+受洗	bautizarse	nodeepl
+圣餐	Santa Cena
+擘饼	partimiento del pan
+见证	testimonio	nodeepl
+团契	comunión	nodeepl	也可译 confraternidad
+教会	iglesia
+牧师	pastor
+传道人	predicador	nofuzzy	不做拼音纠错：会把"传到人"误改成"传道人"
+长老	anciano	nodeepl
+执事	diácono
+弟兄姊妹	hermanos
+弟兄姐妹	hermanos
+主日	día del Señor
+主日学	escuela dominical
+圣经	Biblia	nodeepl	也常译 las Escrituras
+经文	pasaje	nodeepl
+比喻	parábola
+浪子	hijo pródigo
+浪子的比喻	parábola del hijo pródigo
+登山宝训	Sermón del Monte
+主祷文	Padre Nuestro
+十诫	Diez Mandamientos
+大使命	Gran Comisión
+八福	Bienaventuranzas
+圣灵的果子	fruto del Espíritu
+属灵	espiritual	nodeepl,fuzzy	两个字也做拼音纠错（只纠正读音完全相同的写法：鼠龄、鼠铃、蜀灵）
+# ===== 书信里常见的用语 =====
+在主里面	en el Señor	nodeepl	也用来纠正口音造成的"在组里面"
+在主里	en el Señor	nodeepl
+奉耶稣的名	en el nombre de Jesús
+以弗所教会	iglesia de Éfeso	nodeepl
+基督徒	cristiano	nodeepl	复数 cristianos
+察验	comprobar	nodeepl,fuzzy	罗 12:2、弗 5:10 "comprobando"；两个字也纠正"查验"
+暗昧	oscuridad	nodeepl	弗 5:8 "erais tinieblas"
+虚浮的话	argumentaciones vanas
+悖逆之子	los que viven en la desobediencia
+光明的子女	hijos de luz
+行事为人	vivir	nodeepl	弗 5:8 "andad como hijos de luz"
+同伙	cómplices	nodeepl	弗 5:7 "no seáis partícipes con ellos"
+良善	bondad	nodeepl
+淫词	palabras indecentes	nodeepl
+妄语	conversaciones necias	nodeepl
+戏笑的话	chistes groseros	nodeepl
+忿怒	ira
+罪人	pecador	nodeepl
+# ===== 常被引用的经文（只写出处） =====
+神爱世人	Juan 3:16	verse
+耶和华是我的牧者	Salmos 23:1	verse
+我必不至缺乏	Salmos 23:1	verse
+凡事都能做	Filipenses 4:13	verse
+万事都互相效力	Romanos 8:28	verse
+爱是恒久忍耐	1 Corintios 13:4	verse
+又有恩慈	1 Corintios 13:4	verse
+我就是道路真理生命	Juan 14:6	verse
+# ===== 先知书里常见的用语 =====
+摩西五经	Pentateuco
+律法书	libros de la Ley	nodeepl
+诗歌智慧书	libros poéticos y sapienciales	nodeepl
+智慧书	libros sapienciales	nodeepl
+先知书	libros proféticos	nodeepl	也常说 los Profetas
+大先知书	Profetas Mayores
+小先知书	Profetas Menores
+大先知	profetas mayores	nodeepl
+小先知	profetas menores	nodeepl
+福音书	Evangelios
+书信	epístolas	nodeepl
+死海古卷	Rollos del mar Muerto
+抄本	manuscritos	nodeepl
+犹太教	judaísmo
+外邦人	gentiles
+外邦	gentiles	nodeepl
+拿撒勒人耶稣	Jesús de Nazaret
+主前	a. C.	nodeepl	"主前740年" → "740 a. C."
+主后	d. C.	nodeepl
+预言	profecía	nodeepl	动词时译 profetizar
+赎罪祭	sacrificio expiatorio		赛 53:10
+义仆	siervo justo	nodeepl
+代求	interceder	nodeepl
+月朔	luna nueva	nodeepl
+节期	festividades	nodeepl
+施恩	tener piedad	nodeepl	赛 30:18 "esperará para tener piedad de vosotros"；也可译 mostrar su gracia
+怜恤	misericordia	nodeepl
+真神	Dios verdadero	nodeepl
+偶像	ídolo	nodeepl	复数 ídolos
+彼此辩论	poner las cosas en claro	nodeepl	赛 1:18
+讲讲理	razonar juntos	nodeepl,nofuzzy	不做拼音纠错："讲讲你的…"不能改成"讲讲理"
+自由意志	libre albedrío
+预定	predestinación	nodeepl,nofuzzy	也有"预订"的意思，只作为提示
+主权	soberanía	nodeepl
+敬拜团	equipo de alabanza	nodeepl
+马后炮	a toro pasado	nodeepl	事后诸葛亮
+# ===== 神的名称与基督的称号（补充） =====
+全能的神	Dios Todopoderoso	nofuzzy
+全能者	el Todopoderoso	nofuzzy
+至高者	el Altísimo	nofuzzy
+至高的神	Dios Altísimo	nofuzzy
+永生神	Dios viviente	nofuzzy
+永生的神	Dios viviente	nofuzzy
+永活的神	Dios viviente	nofuzzy
+自有永有	YO SOY EL QUE SOY		出 3:14
+耶和华以勒	el Señor provee		创 22:14
+耶和华拉法	el Señor que te sana	nodeepl	出 15:26
+耶和华尼西	el Señor es mi estandarte		出 17:15
+耶和华沙龙	el Señor es la paz		士 6:24
+耶和华我们的义	el Señor es nuestra justicia		耶 23:6
+以利沙代	El Shaddai	nodeepl	"全能的神"的希伯来文
+阿拉法	Alfa	nodeepl	启 1:8 "我是阿拉法，我是俄梅戛" el Alfa y la Omega
+俄梅戛	Omega	nodeepl
+万王之王	Rey de reyes
+万主之主	Señor de señores
+大卫的子孙	Hijo de David
+生命的粮	pan de vida
+世界的光	luz del mundo
+真葡萄树	vid verdadera
+房角石	piedra angular
+磐石	roca	nodeepl
+中保	mediador
+拉比	Rabí
+夫子	Maestro	nodeepl
+保惠师	Consolador
+真理的圣灵	Espíritu de verdad
+神的灵	Espíritu de Dios	nofuzzy
+主的灵	Espíritu del Señor	nofuzzy
+阿爸父	Abba, Padre
+独生子	Hijo unigénito	nodeepl,nofuzzy
+神的独生子	Hijo unigénito de Dios	nofuzzy
+犹大支派中的狮子	el León de la tribu de Judá
+明亮的晨星	la brillante estrella de la mañana
+公义的日头	sol de justicia
+末后的亚当	el último Adán
+创造主	Creador	nofuzzy
+造物主	Creador	nofuzzy
+审判者	Juez	nodeepl,nofuzzy
+主耶和华	Señor y Dios	nofuzzy	赛 61:1
+耶和华神	Dios el Señor	nofuzzy
+基督耶稣	Cristo Jesús
+羔羊	Cordero	nodeepl	指基督时大写
+牧者	pastor	nodeepl
+大牧人	el gran pastor	nodeepl,nofuzzy	来 13:20 群羊的大牧人
+牧长	el Pastor supremo	nodeepl	彼前 5:4
+受膏者	Ungido	nodeepl,nofuzzy
+以色列的神	Dios de Israel	nofuzzy
+亚伯拉罕的神	Dios de Abraham	nofuzzy
+雅各的神	Dios de Jacob	nofuzzy
+# ===== 旧约人物（补充） =====
+塞特	Set
+以挪士	Enós	nofuzzy
+玛土撒拉	Matusalén
+拉麦	Lamec
+雅弗	Jafet
+宁录	Nimrod
+罗得	Lot
+罗得的妻子	la mujer de Lot
+麦基洗德	Melquisedec
+亚比米勒	Abimélec
+拉班	Labán
+底拿	Dina
+流便	Rubén
+以萨迦	Isacar
+西布伦	Zabulón
+拿弗他利	Neftalí
+迦得	Gad
+亚设	Aser
+以法莲	Efraín
+玛拿西	Manasés
+他玛	Tamar
+波提乏	Potifar
+米利暗	Miriam	nodeepl	摩西的姐姐
+叶忒罗	Jetro
+西坡拉	Séfora
+巴兰	Balán	nodeepl	也是"巴兰的旷野"（Parán），交给 LLM 判断
+巴勒	Balac
+亚干	Acán
+底波拉	Débora	nofuzzy
+雅亿	Jael
+耶弗他	Jefté
+大利拉	Dalila	nofuzzy	不做拼音纠错：会把"大力拉"误改成"大利拉"
+以利加拿	Elcaná
+毗尼拿	Penina
+何弗尼	Ofni
+非尼哈	Finés
+耶西	Isaí
+押尼珥	Abner
+约押	Joab
+押沙龙	Absalón
+暗嫩	Amnón
+米非波设	Mefiboset
+亚比该	Abigaíl
+米甲	Mical
+乌利亚	Urías
+亚多尼雅	Adonías
+撒督	Sadoc
+亚比亚他	Abiatar
+亚萨	Asaf
+罗波安	Roboán
+耶罗波安	Jeroboán
+示巴女王	la reina de Sabá
+拿伯	Nabot
+乃缦	Naamán
+基哈西	Guiezi
+亚撒	Asá
+约沙法	Josafat
+约兰	Jorán
+亚他利雅	Atalía
+约阿施	Joás
+耶户	Jehú
+约西亚	Josías
+约雅敬	Joacim	nofuzzy
+约雅斤	Joaquín	nofuzzy
+西底家	Sedequías
+巴录	Baruc
+伯沙撒	Belsasar
+大利乌	Darío
+古列	Ciro
+亚哈随鲁	Asuero
+哈曼	Amán
+瓦实提	Vasti
+沙得拉	Sadrac
+米煞	Mesac
+亚伯尼歌	Abednego
+所罗巴伯	Zorobabel
+以利户	Eliú	nofuzzy
+以利法	Elifaz	nofuzzy	不做拼音纠错：会把"以立法"误改成"以利法"
+比勒达	Bildad
+琐法	Zofar
+何西阿	Oseas
+歌篾	Gómer
+约珥	Joel
+阿摩司	Amós
+俄巴底亚	Abdías	nofuzzy
+弥迦	Miqueas
+那鸿	Nahum
+哈巴谷	Habacuc
+西番雅	Sofonías	nofuzzy
+哈该	Hageo
+玛拉基	Malaquías
+# ===== 以赛亚书里的人名 =====
+亚摩斯	Amoz	nofuzzy	以赛亚的父亲（不是先知阿摩司 Amós）
+施亚雅述	Sear Yasub		赛 7:3 以赛亚的儿子
+玛黑珥沙拉勒哈施罢斯	Maher Salal Jasbaz		赛 8:1
+以利亚敬	Eliaquín	nodeepl	赛 22:20；注意"以利亚敬拜"不是这个人
+舍伯那	Sebna
+希勒家	Jilquías
+约亚	Joa	nodeepl
+拉伯沙基	el comandante en jefe
+西拿基立	Senaquerib
+米罗达巴拉但	Merodac Baladán
+撒珥根	Sargón
+提革拉毗列色	Tiglat Piléser
+撒缦以色	Salmanasar
+利汛	Rezín
+比加	Pecaj
+利玛利	Remalías
+# ===== 新约人物（补充） =====
+西庇太	Zebedeo
+亚勒腓	Alfeo
+达太	Tadeo
+巴多罗买	Bartolomé
+马提亚	Matías
+奋锐党的西门	Simón el Zelote
+约翰马可	Juan Marcos
+吕底亚	Lidia
+腓利	Felipe	nodeepl	传福音的腓利（使徒是腓力）
+亚拿尼亚	Ananías
+撒非喇	Safira
+大比大	Tabita
+腓力斯	Félix
+非斯都	Festo
+亚基帕	Agripa
+百夫长	centurión
+迦玛列	Gamaliel
+提阿非罗	Teófilo
+以巴弗	Epafras
+阿尼西母	Onésimo
+腓利门	Filemón
+推基古	Tíquico
+以巴弗提	Epafrodito
+友阿爹	Evodia
+循都基	Síntique
+罗以	Loida
+友尼基	Eunice
+底马	Demas
+该犹	Gayo
+丢特腓	Diótrefes
+低米丢	Demetrio	nofuzzy
+矶法	Cefas
+亚利马太的约瑟	José de Arimatea
+古利奈人西门	Simón de Cirene
+革流巴	Cleofas
+巴底买	Bartimeo
+睚鲁	Jairo
+希罗底	Herodías
+撒罗米	Salomé
+莎乐美	Salomé
+该撒	César
+凯撒	César
+奥古斯都	Augusto
+亚古士督	Augusto
+居里扭	Cirenio
+亚基老	Arquelao
+亚那	Anás
+亚拿	Ana	nodeepl	女先知（路 2:36）
+西门	Simón	nodeepl	新约里有好几个西门
+米迦勒	Miguel
+加百列	Gabriel
+# ===== 地名（补充） =====
+伯特利	Betel
+示剑	Siquén
+希伯仑	Hebrón
+别是巴	Berseba	nofuzzy
+摩利亚山	monte Moria
+摩利亚	Moria
+迦密山	monte Carmelo
+迦密	Carmelo
+何烈山	monte Horeb
+何烈	Horeb
+他泊山	monte Tabor
+黑门山	monte Hermón
+锡安山	monte Sión
+加略山	Calvario	nodeepl	和合本没有这个词，是常用说法
+亚拉腊山	montañas de Ararat
+巴别塔	torre de Babel
+巴别	Babel
+吾珥	Ur
+迦勒底的吾珥	Ur de los caldeos
+哈兰	Jarán
+歌珊	Gosén
+旷野	desierto	nodeepl
+西乃山	monte Sinaí
+西乃	Sinaí
+约但河	río Jordán
+约但	Jordán	nodeepl
+提比哩亚	Tiberíades
+低加波利	Decápolis
+叙加	Sicar
+伯赛大	Betsaida
+哥拉汛	Corazín
+拿因	Naín
+以马忤斯	Emaús
+伯法其	Betfagué
+毕士大	Betzatá
+西罗亚池	estanque de Siloé
+罗马	Roma
+庇哩亚	Berea	nofuzzy
+特罗亚	Troas
+马其顿	Macedonia
+亚该亚	Acaya
+亚细亚	Asia	nofuzzy
+亚西亚	Asia	nofuzzy
+吕高尼	Licaonia
+路司得	Listra
+特庇	Derbe
+以哥念	Iconio
+彼西底	Pisidia
+居比路	Chipre
+革哩底	Creta
+米利大	Malta	nofuzzy	不做拼音纠错：会把"米粒大"误改成"米利大"
+该撒利亚	Cesarea
+约帕	Jope
+士每拿	Esmirna
+别迦摩	Pérgamo
+推雅推喇	Tiatira
+撒狄	Sardis
+非拉铁非	Filadelfia
+老底嘉	Laodicea
+新耶路撒冷	nueva Jerusalén
+哈米吉多顿	Armagedón
+摩押	Moab
+摩押人	moabitas
+以东	Edom
+亚扪	Amón
+亚扪人	amonitas
+非利士	Filistea
+非利士人	filisteos
+亚兰	Siria	nodeepl	和合本的"亚兰"
+叙利亚	Siria
+推罗	Tiro
+西顿	Sidón
+基达	Cedar
+提玛	Temá
+古实	Cus	nodeepl
+以拦	Elam
+玛代	Media
+玛代人	medos
+波斯	Persia
+迦勒底	Caldea
+迦勒底人	caldeos
+黎巴嫩	Líbano
+利巴嫩	Líbano
+沙仑	Sarón
+沙仑的玫瑰花	rosa de Sarón
+巴珊	Basán
+基列	Galaad
+拉吉	Laquis
+希实本	Hesbón
+琐珥	Zoar
+琐安	Zoán
+挪弗	Menfis
+伯利恒以法他	Belén Efrata
+以法他	Efrata	nofuzzy
+拉玛	Ramá
+示罗	Siló
+基比亚	Guibeá
+米吉多	Meguido
+耶斯列	Jezrel
+亚杜兰	Adulán
+基遍	Gabaón
+艾城	Hai
+吉甲	Guilgal
+以拉谷	valle de Elá
+欣嫩子谷	valle de Ben Hinón
+汲沦溪	arroyo de Cedrón
+基顺河	arroyo Quisón
+幼发拉底河	río Éufrates
+伯拉河	río Éufrates
+希底结	río Tigris
+犹太地	Judea
+犹大地	tierra de Judá
+外邦人的加利利	Galilea de los gentiles
+# ===== 圣殿、献祭、节期 =====
+法版	tablas de la ley
+法柜	arca del pacto
+吗哪	maná
+金牛犊	becerro de oro
+铜蛇	serpiente de bronce
+灯台	candelabro
+金灯台	candelabro de oro
+陈设饼	panes consagrados
+香坛	altar del incienso
+洗濯盆	lavamanos	nodeepl
+以弗得	efod	nofuzzy
+乌陵和土明	urim y tumim
+施恩座	propiciatorio
+施恩的宝座	trono de la gracia
+圣所	Lugar Santo	nodeepl
+至圣所	Lugar Santísimo
+幔子	cortina
+帐幕	tabernáculo	nodeepl
+圣殿的幔子	cortina del santuario
+平安祭	sacrificio de comunión
+素祭	ofrenda de cereal	nodeepl
+赎愆祭	sacrificio por la culpa
+赎罪日	día del Perdón
+无酵节	fiesta de los panes sin levadura
+无酵饼	pan sin levadura
+初熟节	fiesta de las primicias
+初熟的果子	primicias	nofuzzy
+吹角节	fiesta de las trompetas
+普珥节	Purim
+修殿节	fiesta de la dedicación
+安息年	año sabático	nodeepl,nofuzzy
+禧年	jubileo
+十分之一	diezmos	nodeepl,nofuzzy
+十一奉献	diezmo	nofuzzy
+祭物	ofrendas	nodeepl
+馨香	aroma grato	nodeepl
+羊羔	cordero	nodeepl
+逾越节的羔羊	cordero pascual
+圣膏油	aceite de la unción sagrada	nofuzzy
+乳香	incienso	nodeepl
+没药	mirra
+黄金乳香没药	oro, incienso y mirra
+诫命	mandamiento	nodeepl
+律例	estatutos	nodeepl
+典章	leyes	nodeepl
+洁净	puro	nodeepl
+不洁净	impuro	nodeepl,nofuzzy
+麻风	lepra
+大麻风	lepra
+长大麻风	leproso	nodeepl
+# ===== 救恩与属灵生命（神学用语补充） =====
+原罪	pecado original
+罪性	naturaleza pecaminosa	nodeepl
+罪恶	pecado	nodeepl
+罪的工价	la paga del pecado
+灭亡	perdición	nodeepl
+沉沦	perdición	nodeepl
+得救	ser salvo	nodeepl
+蒙恩	recibir gracia	nodeepl
+蒙福	ser bendecido	nodeepl
+祝福	bendición	nodeepl
+咒诅	maldición	nodeepl
+挽回祭	sacrificio por el perdón de los pecados
+代赎	sustitución	nodeepl	基督替我们赎罪
+赎价	rescate
+赎回	redimir	nodeepl
+和好	reconciliación	nodeepl
+与神和好	reconciliados con Dios	nodeepl,nofuzzy
+神的义	la justicia de Dios	nofuzzy
+义人	justo	nodeepl
+不义	injusticia	nodeepl
+得荣耀	ser glorificado	nodeepl,nofuzzy
+荣耀神	glorificar a Dios	nodeepl,nofuzzy
+恩赐	dones	nodeepl
+属灵恩赐	dones espirituales
+圣灵充满	lleno del Espíritu Santo	nodeepl
+被圣灵充满	ser lleno del Espíritu Santo	nodeepl
+圣灵的洗	bautismo del Espíritu Santo
+圣灵降临	la venida del Espíritu Santo
+方言	lenguas	nodeepl	说方言 hablar en lenguas
+说方言	hablar en lenguas
+医治	sanidad	nodeepl
+神迹	milagro	nodeepl	复数 milagros；也常译 señales
+奇事	prodigios	nodeepl
+神迹奇事	señales y prodigios
+异象	visión	nodeepl
+启示	revelación	nodeepl
+默示	inspiración	nodeepl
+神所默示的	inspirada por Dios
+太初有道	Juan 1:1	verse
+神的话	la palabra de Dios	nofuzzy
+神的话语	la palabra de Dios	nofuzzy
+神的道	la palabra de Dios	nofuzzy	不做拼音纠错：会把"神得到"误改成"神的道"
+真道	la verdad	nodeepl
+真理	verdad	nodeepl
+生命之道	la palabra de vida
+信靠	confiar	nodeepl
+顺服	obediencia	nodeepl
+仰望	mirar a	nodeepl
+等候	esperar	nodeepl
+等候耶和华	esperar en el Señor	nodeepl
+交托	encomendar	nodeepl
+敬畏	temor	nodeepl
+敬畏神	temer a Dios	nodeepl,nofuzzy
+敬畏耶和华	el temor del Señor	nofuzzy
+智慧	sabiduría	nodeepl
+谦卑	humildad	nodeepl
+骄傲	orgullo	nodeepl
+忍耐	paciencia	nodeepl
+恩慈	amabilidad	nodeepl
+信实	fidelidad	nodeepl
+温柔	mansedumbre	nodeepl
+节制	dominio propio	nodeepl
+仁爱	amor	nodeepl
+爱人如己	amar al prójimo como a uno mismo	nodeepl
+邻舍	prójimo
+舍己	negarse a sí mismo	nodeepl
+背起十字架	tomar su cruz	nodeepl
+跟从主	seguir al Señor	nodeepl,nofuzzy
+跟随主	seguir al Señor	nodeepl,nofuzzy
+作门徒	hacer discípulos	nodeepl
+门徒训练	discipulado
+天国的钥匙	las llaves del reino de los cielos
+信望爱	fe, esperanza y amor
+神的旨意	la voluntad de Dios	nofuzzy
+旨意	voluntad	nodeepl
+神的应许	las promesas de Dios	nofuzzy
+应许	promesa	nodeepl
+应许之地	tierra prometida
+流奶与蜜之地	tierra donde abundan la leche y la miel
+神的同在	la presencia de Dios	nofuzzy
+以色列家	casa de Israel
+雅各家	casa de Jacob
+大卫的城	ciudad de David
+大卫的后裔	descendencia de David	nofuzzy
+耶西的根	raíz de Isaí
+神的儿女	hijos de Dios	nofuzzy
+神的子民	pueblo de Dios	nofuzzy
+神的百姓	pueblo de Dios	nofuzzy
+选民	pueblo escogido	nodeepl
+余民	remanente
+被掳	cautiverio	nodeepl
+被掳归回	regreso del cautiverio
+巴比伦之囚	cautiverio babilónico
+主的日子	el día del Señor	nofuzzy
+耶和华的日子	el día del Señor	nofuzzy
+末后的日子	los últimos días	nofuzzy
+末日	día final	nodeepl
+主再来	la venida del Señor	nofuzzy
+基督再来	la segunda venida de Cristo
+被提	arrebatamiento	nodeepl
+大灾难	gran tribulación
+千禧年	milenio
+敌基督	anticristo
+白色大宝座	gran trono blanco
+羔羊的婚筵	cena de las bodas del Cordero
+新天新地	cielo nuevo y tierra nueva
+生命册	libro de la vida
+火湖	lago de fuego
+阴间	reino de la muerte	nodeepl	新约也作 Hades
+乐园	paraíso	nodeepl
+无底坑	abismo
+宝座	trono	nodeepl
+天使长	arcángel
+撒拉弗	serafines
+基路伯	querubines
+路西法	Lucifer
+别西卜	Beelzebú
+污鬼	espíritu maligno
+邪灵	espíritus malignos	nodeepl
+赶鬼	expulsar demonios	nodeepl
+被鬼附	endemoniado	nodeepl
+试探	tentación	nodeepl
+肉体	carne	nodeepl	保罗书信里的"肉体"
+情欲	deseos de la carne	nodeepl
+旧人	vieja naturaleza	nodeepl
+新人	nueva naturaleza	nodeepl
+新造的人	nueva creación	nofuzzy
+老我	el viejo yo	nodeepl
+属肉体	carnal	nodeepl
+属世	mundano	nodeepl
+属天	celestial	nodeepl
+世俗	mundano	nodeepl
+# ===== 教会生活、敬拜、节日 =====
+圣徒	santos	nodeepl
+信徒	creyentes	nodeepl,nophrase
+慕道友	interesados en la fe	nodeepl
+初信者	nuevos creyentes	nodeepl,nofuzzy
+同工	colaboradores	nodeepl
+师母	esposa del pastor	nodeepl
+弟兄	hermano	nodeepl,nophrase
+姊妹	hermana	nodeepl,nophrase
+姐妹	hermana	nodeepl,nophrase
+主内	en el Señor	nodeepl
+肢体	miembros	nodeepl
+基督的身体	cuerpo de Cristo
+新妇	novia	nodeepl	基督的新妇
+宣教士	misionero	nofuzzy	不做拼音纠错：会把"宣教是"误改成"宣教士"
+宣教	misión	nodeepl
+传福音	predicar el evangelio	nodeepl
+布道	evangelización	nodeepl
+布道会	campaña evangelística
+得人如得鱼	pescadores de hombres	nodeepl
+基督教	cristianismo
+新教	protestantismo
+天主教	catolicismo	nodeepl
+宗教改革	Reforma
+马丁路德	Martín Lutero
+路德	Lutero	nodeepl
+加尔文	Calvino
+卫斯理	Wesley
+清教徒	puritanos
+使徒信经	Credo de los Apóstoles
+尼西亚信经	Credo Niceno
+信经	credo
+圣礼	sacramento	nodeepl
+敬拜	adoración	nodeepl,nophrase
+赞美	alabanza	nodeepl,nophrase
+敬拜赞美	alabanza y adoración
+祷告	oración	nodeepl,nophrase
+代祷	intercesión	nodeepl
+祷告会	reunión de oración
+禁食	ayuno	nodeepl
+禁食祷告	ayuno y oración
+读经	lectura de la Biblia	nodeepl,nophrase
+灵修	devocional	nodeepl
+默想	meditar	nodeepl
+查经	estudio bíblico	nodeepl
+查经班	estudio bíblico
+主日崇拜	culto dominical
+崇拜	culto	nodeepl,nophrase
+礼拜	culto	nodeepl,nophrase
+聚会	reunión	nodeepl,nophrase
+小组	grupo	nodeepl,nophrase
+奉献	ofrenda	nodeepl,nophrase
+诗歌	himno	nodeepl,nophrase
+赞美诗	himno	nofuzzy
+圣诗	himno
+诗班	coro
+证道	predicación	nodeepl
+讲道	predicación	nodeepl,nophrase
+讲台	púlpito	nodeepl
+祝祷	bendición	nodeepl
+三一颂	Doxología
+宣召	llamado a la adoración
+认罪	confesión de pecados	nodeepl
+按手	imposición de manos	nodeepl
+按手祷告	orar imponiendo las manos
+膏抹	ungir	nodeepl
+恩膏	unción	nodeepl
+受膏	ser ungido	nodeepl
+洗脚	lavamiento de pies	nodeepl
+爱筵	ágape
+最后的晚餐	la Última Cena
+主的晚餐	la Cena del Señor
+十架	cruz
+钉十字架	crucificar	nodeepl
+受难	pasión	nodeepl
+受难节	Viernes Santo
+受难周	Semana Santa
+复活节	Pascua de Resurrección
+圣诞节	Navidad
+棕枝主日	Domingo de Ramos
+将临期	Adviento
+感恩节	Día de Acción de Gracias
+圣灵降临节	Pentecostés
+感谢主	gracias al Señor	nodeepl,nofuzzy
+感谢神	gracias a Dios	nodeepl,nofuzzy
+赞美主	alabado sea el Señor	nodeepl,nofuzzy
+荣耀归主	gloria a Dios	nodeepl,nofuzzy
+奉主的名	en el nombre del Señor	nodeepl
+奉耶稣基督的名	en el nombre de Jesucristo
+# ===== 比喻与神迹 =====
+撒种的比喻	parábola del sembrador
+芥菜种	grano de mostaza
+失羊的比喻	parábola de la oveja perdida
+迷失的羊	oveja perdida
+失钱的比喻	parábola de la moneda perdida
+十个童女	las diez vírgenes	nofuzzy
+按才受托的比喻	parábola de los talentos
+才干的比喻	parábola de los talentos
+五饼二鱼	cinco panes y dos peces	nofuzzy
+变水为酒	convertir el agua en vino	nodeepl
+登山变像	la transfiguración
+# ===== 常被引用的经文（补充，只写出处；不放进识别热词：讲员念经文时整本和合本会自动认出、纠错） =====
+神就是爱	1 Juan 4:8	verse,nofuzzy,nophrase
+常常喜乐	1 Tesalonicenses 5:16	verse,nofuzzy,nophrase
+不住的祷告	1 Tesalonicenses 5:17	verse,nofuzzy,nophrase
+凡事谢恩	1 Tesalonicenses 5:18	verse,nofuzzy,nophrase
+你们是世上的盐	Mateo 5:13	verse,nofuzzy,nophrase
+你们是世上的光	Mateo 5:14	verse,nofuzzy,nophrase
+虚心的人有福了	Mateo 5:3	verse,nofuzzy,nophrase
+凡劳苦担重担的人	Mateo 11:28	verse,nofuzzy,nophrase
+我就使你们得安息	Mateo 11:28	verse,nofuzzy,nophrase
+我是葡萄树	Juan 15:5	verse,nofuzzy,nophrase
+我是世界的光	Juan 8:12	verse,nofuzzy,nophrase
+我就是生命的粮	Juan 6:35	verse,nofuzzy,nophrase
+我是好牧人	Juan 10:11	verse,nofuzzy,nophrase
+复活在我	Juan 11:25	verse,nofuzzy,nophrase
+你和你一家都必得救	Hechos 16:31	verse,nofuzzy,nophrase
+我们在天上的父	Mateo 6:9	verse,nofuzzy,nophrase
+愿人都尊你的名为圣	Mateo 6:9	verse,nofuzzy,nophrase
+愿你的国降临	Mateo 6:10	verse,nofuzzy,nophrase
+我们日用的饮食	Mateo 6:11	verse,nofuzzy,nophrase
+不叫我们遇见试探	Mateo 6:13	verse,nofuzzy,nophrase
+救我们脱离凶恶	Mateo 6:13	verse,nofuzzy,nophrase
+以利以利拉马撒巴各大尼	Elí, Elí, ¿lama sabactani?	nodeepl,nofuzzy,nophrase
+叫一切信他的	Juan 3:16	verse,nofuzzy,nophrase
+不致灭亡	Juan 3:16	verse,nofuzzy,nophrase
+反得永生	Juan 3:16	verse,nofuzzy,nophrase
+罪的工价乃是死	Romanos 6:23	verse,nofuzzy,nophrase
+若有人在基督里	2 Corintios 5:17	verse,nofuzzy,nophrase
+他就是新造的人	2 Corintios 5:17	verse,nofuzzy,nophrase
+旧事已过	2 Corintios 5:17	verse,nofuzzy,nophrase
+都变成新的了	2 Corintios 5:17	verse,nofuzzy,nophrase
+靠着那加给我力量的	Filipenses 4:13	verse,nofuzzy,nophrase
+本乎恩	Efesios 2:8	verse,nofuzzy,nophrase
+也因着信	Efesios 2:8	verse,nofuzzy,nophrase
+乃是神所赐的	Efesios 2:8	verse,nofuzzy,nophrase
+信就是所望之事的实底	Hebreos 11:1	verse,nofuzzy,nophrase
+是未见之事的确据	Hebreos 11:1	verse,nofuzzy,nophrase
+你们要先求他的国和他的义	Mateo 6:33	verse,nofuzzy,nophrase
+这些东西都要加给你们了	Mateo 6:33	verse,nofuzzy,nophrase
+不要为明天忧虑	Mateo 6:34	verse,nofuzzy,nophrase
+如今常存的有信有望有爱	1 Corintios 13:13	verse,nofuzzy,nophrase
+其中最大的是爱	1 Corintios 13:13	verse,nofuzzy,nophrase
+你的话是我脚前的灯	Salmos 119:105	verse,nofuzzy,nophrase
+是我路上的光	Salmos 119:105	verse,nofuzzy,nophrase
+他使我躺卧在青草地上	Salmos 23:2	verse,nofuzzy,nophrase
+领我在可安歇的水边	Salmos 23:2	verse,nofuzzy,nophrase
+我虽然行过死荫的幽谷	Salmos 23:4	verse,nofuzzy,nophrase
+也不怕遭害	Salmos 23:4	verse,nofuzzy,nophrase
+敬畏耶和华是智慧的开端	Proverbios 9:10	verse,nofuzzy,nophrase
+你要专心仰赖耶和华	Proverbios 3:5	verse,nofuzzy,nophrase
+不可倚靠自己的聪明	Proverbios 3:5	verse,nofuzzy,nophrase
+他必指引你的路	Proverbios 3:6	verse,nofuzzy,nophrase
+# ===== 以赛亚书里常被引用的经文（只写出处） =====
+你们的罪虽像朱红	Isaías 1:18	verse,nofuzzy,nophrase
+必变成雪白	Isaías 1:18	verse,nofuzzy,nophrase
+圣哉	Santo	nodeepl	圣哉，圣哉，圣哉 → Santo, santo, santo
+请差遣我	envíame a mí	nodeepl,nofuzzy,nophrase
+必有童女怀孕生子	Isaías 7:14	verse,nofuzzy,nophrase
+因有一婴孩为我们而生	Isaías 9:6	verse,nofuzzy,nophrase
+有一子赐给我们	Isaías 9:6	verse,nofuzzy,nophrase
+政权必担在他的肩头上	Isaías 9:6	verse,nofuzzy,nophrase
+安慰我的百姓	Isaías 40:1	verse,nofuzzy,nophrase
+预备耶和华的路	Isaías 40:3	verse,nofuzzy,nophrase
+草必枯干	Isaías 40:8	verse,nofuzzy,nophrase
+花必凋残	Isaías 40:8	verse,nofuzzy,nophrase
+惟有我们神的话必永远立定	Isaías 40:8	verse,nofuzzy,nophrase
+但那等候耶和华的	Isaías 40:31	verse,nofuzzy,nophrase
+必从新得力	Isaías 40:31	verse,nofuzzy,nophrase
+他们必如鹰展翅上腾	Isaías 40:31	verse,nofuzzy,nophrase
+他们奔跑却不困倦	Isaías 40:31	verse,nofuzzy,nophrase
+行走却不疲乏	Isaías 40:31	verse,nofuzzy,nophrase
+你不要害怕	no temas	nodeepl,nofuzzy,nophrase
+因为我与你同在	porque yo estoy contigo	nodeepl,nofuzzy,nophrase
+不要惊惶	no te angusties	nodeepl,nofuzzy,nophrase
+因为我是你的神	porque yo soy tu Dios	nodeepl,nofuzzy,nophrase
+我必坚固你	te fortaleceré	nodeepl,nofuzzy,nophrase
+我必帮助你	te ayudaré	nodeepl,nofuzzy,nophrase
+我必用我公义的右手扶持你	Isaías 41:10	verse,nofuzzy,nophrase
+我们都如羊走迷	Isaías 53:6	verse,nofuzzy,nophrase
+各人偏行己路	Isaías 53:6	verse,nofuzzy,nophrase
+他被藐视	Isaías 53:3	verse,nofuzzy,nophrase
+被人厌弃	Isaías 53:3	verse,nofuzzy,nophrase
+多受痛苦	Isaías 53:3	verse,nofuzzy,nophrase
+常经忧患	Isaías 53:3	verse,nofuzzy,nophrase
+他诚然担当我们的忧患	Isaías 53:4	verse,nofuzzy,nophrase
+背负我们的痛苦	Isaías 53:4	verse,nofuzzy,nophrase
+哪知他为我们的过犯受害	Isaías 53:5	verse,nofuzzy,nophrase
+为我们的罪孽压伤	Isaías 53:5	verse,nofuzzy,nophrase
+因他受的刑罚我们得平安	Isaías 53:5	verse,nofuzzy,nophrase
+因他受的鞭伤我们得医治	Isaías 53:5	verse,nofuzzy,nophrase
+你们一切干渴的都当就近水来	Isaías 55:1	verse,nofuzzy,nophrase
+我的意念非同你们的意念	Isaías 55:8	verse,nofuzzy,nophrase
+我的道路非同你们的道路	Isaías 55:8	verse,nofuzzy,nophrase
+兴起发光	Isaías 60:1	verse,nofuzzy,nophrase
+主耶和华的灵在我身上	Isaías 61:1	verse,nofuzzy,nophrase
+报告耶和华的恩年	Isaías 61:2	verse,nofuzzy,nophrase
+耶和华的膀臂并非缩短	Isaías 59:1	verse,nofuzzy,nophrase
+但你们的罪孽使你们与神隔绝	Isaías 59:2	verse,nofuzzy,nophrase
+# ===== 礼拜几（"礼拜"单独说是"崇拜/聚会"；"礼拜天、上个礼拜"是日子和星期，免得翻译引擎提示成 culto） =====
+礼拜天	domingo	nofuzzy,nophrase
+礼拜日	domingo	nofuzzy,nophrase
+礼拜一	lunes	nofuzzy,nophrase
+礼拜二	martes	nofuzzy,nophrase
+礼拜三	miércoles	nofuzzy,nophrase
+礼拜四	jueves	nofuzzy,nophrase
+礼拜五	viernes	nofuzzy,nophrase
+礼拜六	sábado	nofuzzy,nophrase
+上个礼拜	la semana pasada	nofuzzy,nophrase
+这个礼拜	esta semana	nofuzzy,nophrase
+下个礼拜	la próxima semana	nofuzzy,nophrase
+每个礼拜	cada semana	nofuzzy,nophrase
+# ===== 讲道里常引用的经文用语（也作为识别热词，"脱去救人""负我的恶"会认对） =====
+脱去旧人	quitarse el ropaje de la vieja naturaleza	nodeepl
+穿上新人	ponerse el ropaje de la nueva naturaleza	nodeepl
+心志改换一新	ser renovados en la actitud de la mente	nodeepl
+弃绝谎言	dejar la mentira	nodeepl
+互相为肢体	miembros de un mismo cuerpo	nodeepl
+私欲	malos deseos	nodeepl	以弗所书 4:22
+负我的轭	cargad con mi yugo	nodeepl
+同负一轭	formar yunta con los incrédulos	nodeepl	哥林多后书 6:14
+奴仆的轭	yugo de esclavitud	nodeepl
+柔和谦卑	apacible y humilde de corazón	nodeepl
+新皮袋	odres nuevos	nodeepl
+旧皮袋	odres viejos	nodeepl
+施恩宝座	trono de la gracia	nodeepl
+坦然无惧	confiadamente	nodeepl,nofuzzy
+蒙恩惠	hallar gracia	nodeepl
+
+# ===== 聚会流程、团契生活、敬拜用语 =====
+手洁心清	manos limpias y corazón puro	nodeepl	诗篇 24:4
+面伏于地	postrarse rostro en tierra	nodeepl	尼希米记 8:6
+脸伏于地	postrarse rostro en tierra	nodeepl
+俯伏敬拜	postrarse y adorar	nodeepl
+至大的神	gran Dios	nodeepl	尼希米记 8:6
+主的圣日	día consagrado a nuestro Señor	nodeepl,nofuzzy,nophrase	尼希米记 8:10；nofuzzy：免得把"主的生日"（圣诞节）也改掉，见 corrections.txt 里带 @@ 的那几条
+圣日	día consagrado	nodeepl,nophrase
+祸哉	¡ay!	nodeepl	以赛亚书 6:5 "¡Ay de mí!"
+嘴唇不洁	de labios impuros	nodeepl	以赛亚书 6:5
+靠耶和华而得的喜乐	el gozo del Señor	nodeepl,nophrase	尼希米记 8:10
+司会	quien dirige la reunión	nodeepl
+家事报告	anuncios	nodeepl
+营会	campamento	nodeepl
+退修会	retiro espiritual
+夏令营	campamento de verano
+冬令营	campamento de invierno
+特会	conferencia especial	nodeepl
+小组长	líder de grupo
+小组员	miembros del grupo	nodeepl
+敬拜的心	corazón de adoración	nodeepl
+回应神	responder a Dios	nodeepl,nophrase
+属灵生命	vida espiritual	nodeepl
+
+# ===== 约书亚记、士师记、路得记、撒母耳记里的人名地名 =====
+# 两个字的名字平常不做拼音比对；讲到这一卷书的时候（今日讲道信息里写了、讲道里提到好几次、念经文时认出来），
+# 读音完全一样的错字会改过来（"利拿"→"立拿"、"底壁"→"底璧"），见 lib/glossary.js 的 bookHomophones
+什亭	Sitín
+撒拉但	Saretán
+亚当城	ciudad de Adam	nodeepl	约书亚记 3:16（这里的"亚当"是城名）
+嫩的儿子	hijo de Nun
+盐海	Mar Salado
+亚割谷	valle de Acor
+伯亚文	Bet Avén
+迦米	Carmí
+撒底	Zabdí	nodeepl
+以巴路山	monte Ebal
+以巴路	Ebal
+基利心山	monte Guerizín
+基遍人	gabaonitas
+基非拉	Cafira
+比录	Berot	nodeepl
+基列耶琳	Quiriat Yearín
+亚多尼洗德	Adonisédec
+何咸	Hohán
+毘兰	Pirán
+雅非亚	Jafía
+耶末	Jarmut
+伊矶伦	Eglón		城名（约书亚记 10 章）；也是摩押王的名字（士师记 3 章）
+底璧	Debir
+亚雅仑谷	valle de Ayalón
+雅煞珥书	libro de Jaser
+伯和仑	Bet Jorón
+亚西加	Azeca
+玛基大	Maquedá
+玛基大洞	cueva de Maquedá
+立拿	Libná	nodeepl
+基色	Guézer	nodeepl
+加低斯巴尼亚	Cades Barnea
+迦萨	Gaza
+夏琐	Jazor
+耶宾	Jabín
+玛顿	Madón
+伸仑	Simrón
+押煞	Acsaf
+米伦水	aguas de Merón
+巴力迦得	Baal Gad
+哈拉山	monte Jalac
+亚衲族	anaquitas
+亚衲人	anaquitas
+亭拿西拉	Timnat Sera
+以利亚撒	Eleazar
+毘斯迦	Pisgá
+尼波山	monte Nebo
+摩押平原	llanuras de Moab
+西宏	Sijón
+巴珊王噩	Og, rey de Basán
+亚摩利人	amorreos
+希未人	heveos
+耶布斯人	jebuseos
+比利洗人	ferezeos
+赫人	hititas	nodeepl
+革迦撒人	gergeseos
+迦南人	cananeos
+俄陀聂	Otoniel
+以笏	Aod
+珊迦	Samgar
+巴拉	Barac	nodeepl	士师记 4–5 章（"巴拉圭"之类的不是他：不放进 DeepL 术语表）
+西西拉	Sísara
+耶路巴力	Yerubaal
+米甸人	madianitas
+米甸	Madián
+俄弗拉	Ofra
+疏割	Sucot
+毘努伊勒	Peniel
+陀拉	Tola	nodeepl
+睚珥	Yaír
+以比赞	Ibsán
+以伦	Elón	nodeepl
+押顿	Abdón
+玛挪亚	Manoa
+琐拉	Zora
+以实陶	Estaol
+亭拿	Timnat
+大衮	Dagón
+米迦	Micaías		士师记 17–18 章的米迦（不是先知弥迦 Miqueas）
+米斯巴	Mizpa
+俄珥巴	Orfa
+以利米勒	Elimelec
+玛伦	Majlón
+基连	Quilión
+亚希多弗	Ajitofel
+示每	Simí	nodeepl
+拿八	Nabal	nodeepl
+隐多珥	Endor
+亚实突	Asdod
+迦特	Gat
+以革伦	Ecrón
+隐基底	Engadi
+洗革拉	Siclag
+南丁格尔	Florence Nightingale	nodeepl,nophrase	不是圣经人物：放在这里是免得纠错表把"南丁格尔"里的"南丁"改成"男丁"
+家乐福	Carrefour	nodeepl,nofuzzy,nophrase	超市的名字：放在这里是免得讲约书亚记时把"家乐福"里的"家乐"当成"迦勒"
+
+# ===== 约书亚记、士师记里的用语 =====
+支派	tribu	nodeepl	复数 tribus
+半支派	media tribu	nodeepl
+利未支派	tribu de Leví
+犹大支派	tribu de Judá
+但支派	tribu de Dan
+逃城	ciudad de refugio	nodeepl	约书亚记 20 章：误杀了人的可以逃到那里；复数 ciudades de refugio
+探子	espía	nodeepl	复数 espías
+诸王	reyes
+男丁	varones
+干地	tierra seca
+事奉	servir	nodeepl
+侍奉	servir	nodeepl,nophrase
+当灭的物	lo consagrado al exterminio	nodeepl	约书亚记 7 章（亚干取了当灭的物）
+羊角	cuerno de carnero	nodeepl	约书亚记 6 章：七个祭司拿着七个羊角
+军队的元帅	comandante del ejército	nodeepl	约书亚记 5:14
+士师	juez	nodeepl	复数 jueces；"士师时代" la época de los jueces。NVI 的《士师记》里 2022 年版写 líderes、1999 年版和西班牙版写 caudillos，注明"传统上译作 jueces"
+
+# ===== 士师记里的人名地名 =====
+亚玛力人	amalecitas
+亚玛力	Amalec
+基尼人	quenitas
+米所波大米	Mesopotamia	nodeepl	士师记 3 章：NVI 作 Aram Najarayin
+亚实基伦	Ascalón
+巴力	Baal
+诸巴力	ídolos de Baal	nodeepl
+巴力比利土	Baal Berit
+巴力他玛	Baal Tamar	@士师记
+巴力黑们	Baal Hermón	@士师记
+亚斯她录	Astarté
+亚斯他录	Astarté
+亚舍拉	Aserá
+基抹	Quemós	nodeepl,@士师记
+示播列	Shibolet		士师记 12:6
+西播列	Sibolet		士师记 12:6
+拿细耳人	nazareo		归神作拿细耳人（不是"拿撒勒人" nazareno）
+雅博河	río Jaboc
+基列雅比	Jabés Galaad
+耶斯列平原	valle de Jezrel
+亚多尼比色	Adoní Bézec	@士师记
+比色	Bézec	nodeepl,@士师记
+押撒	Acsa	nodeepl,@士师记	迦勒的女儿
+基纳斯	Quenaz	@士师记
+古珊利萨田	Cusán Risatayin	@士师记
+波金	Boquín	nodeepl,@士师记
+亭拿希烈	Timnat Jeres	@士师记
+棕树城	Ciudad de las Palmeras	@士师记	就是耶利哥
+伯善	Betseán	nodeepl,@士师记
+亚拿的儿子珊迦	Samgar, hijo de Anat	nodeepl,@士师记	这里的"亚拿"不是路加福音的女先知亚拿
+亚拿之子珊迦	Samgar, hijo de Anat	nodeepl,@士师记
+基拉的儿子以笏	Aod, hijo de Guerá	nodeepl,@士师记
+西伊拉	Seirat	@士师记
+拉比多	Lapidot	@士师记	底波拉的丈夫
+亚比挪庵	Abinoán	@士师记	巴拉的父亲
+基低斯	Cedes	@士师记
+夏罗设	Jaroset	@士师记
+外邦人的夏罗设	Jaroset Goyim	nodeepl,@士师记
+希百	Héber	nodeepl,@士师记	雅亿的丈夫
+何巴	Hobab	nodeepl,@士师记
+撒拿音	Zanayin	@士师记
+米罗斯	Meroz	@士师记
+亚比以谢	Abiezer	@士师记
+亚比以谢族	clan de Abiezer	@士师记
+哈律泉	manantial de Jarod	@士师记
+摩利冈	monte de Moré	@士师记
+普拉	Furá	nodeepl,@士师记	基甸的仆人
+俄立	Oreb	nodeepl,@士师记
+西伊伯	Zeb	@士师记
+西巴	Zeba	nodeepl,@士师记	米甸的王
+撒慕拿	Zalmuna	@士师记	米甸的王
+加各	Carcor	nodeepl,@士师记
+挪巴	Noba	nodeepl,@士师记
+约比哈	Yogbea	@士师记
+益帖	Jéter	nodeepl,@士师记	基甸的长子
+米罗	Miló	nodeepl,@士师记
+以别的儿子迦勒	Gaal, hijo de Ébed	nodeepl,@士师记	士师记 9 章：这个"迦勒"不是探子迦勒（Caleb）
+以别	Ébed	nodeepl,@士师记
+西布勒	Zebul	@士师记
+哈抹	Jamor	nodeepl,@士师记
+亚鲁玛	Arumá	@士师记
+撒们山	monte Zalmón	@士师记
+提备斯	Tebes	@士师记
+比珥	Ber	nodeepl,@士师记
+朵多	Dodó	nodeepl,@士师记
+普瓦	Fuvá	nodeepl,@士师记
+沙密	Samir	nodeepl,@士师记
+哈倭特睚珥	los poblados de Yaír	@士师记
+加们	Camón	nodeepl,@士师记
+陀伯	Tob	nodeepl,@士师记
+亚嫩河	río Arnón	@士师记
+雅杂	Yahaza	nodeepl,@士师记
+西拨	Zipor	nodeepl,@士师记
+亚罗珥	Aroer	@士师记
+米匿	Minit	nodeepl,@士师记
+亚备勒基拉明	Abel Queramín	@士师记
+亚雅仑	Ayalón	@士师记
+比拉顿	Piratón	@士师记
+希列	Hilel	nodeepl,@士师记	押顿的父亲
+玛哈尼但	Majané Dan	@士师记
+以坦磐	peña de Etam	@士师记
+利希	Lehi	nodeepl,@士师记
+拉末利希	Ramat Lehi	@士师记
+隐哈歌利	En Hacoré	@士师记
+梭烈谷	valle de Sorec	@士师记
+拉亿	Lais	nodeepl,@士师记
+革舜	Guersón	nodeepl,@士师记
+伯利合	Bet Rejob	@士师记
+耶布斯	Jebús	@士师记
+临门磐	peña de Rimón	@士师记
+基顿	Guidón	nodeepl,@士师记
+利波拿	Leboná	@士师记
+
+# ===== 士师记里的用语 =====
+行耶和华眼中看为恶的事	hacer lo malo ante los ojos del Señor	nodeepl,nofuzzy,@士师记
+耶和华眼中看为恶的事	lo malo ante los ojos del Señor	nodeepl,nofuzzy,@士师记
+耶和华的灵	el Espíritu del Señor	nofuzzy
+离弃耶和华	abandonar al Señor	nodeepl,nofuzzy
+呼求耶和华	clamar al Señor	nodeepl,nofuzzy
+兴起士师	hacer surgir jueces	nodeepl,@士师记
+士师时代	la época de los jueces	nofuzzy
+士师时期	la época de los jueces	nofuzzy,@士师记
+作以色列的士师	gobernar a Israel como juez	nodeepl,nofuzzy,@士师记
+拯救者	libertador	nodeepl
+左手便利	zurdo	nodeepl,@士师记	以笏；便雅悯的七百精兵
+两刃的剑	espada de doble filo	nodeepl,@士师记
+赶牛的棍子	vara para arrear bueyes	nodeepl,@士师记	珊迦
+女先知	profetisa
+铁车	carros de hierro	@士师记
+帐棚的橛子	estaca de la tienda	nodeepl,@士师记	雅亿
+橛子	estaca	nodeepl,@士师记
+大能的勇士	guerrero valiente	nodeepl	对基甸说的话（6:12）；耶弗他（11:1）
+酒醡	lagar	@士师记
+一团羊毛	un vellón de lana	nodeepl,@士师记	基甸求印证
+露水	rocío	@士师记
+禾场	era	nodeepl,@士师记	打麦子的地方
+火把	antorchas	nodeepl,@士师记
+空瓶	cántaros vacíos	nodeepl,@士师记	基甸的三百人
+约坦的寓言	la fábula de Jotán	nodeepl,@士师记
+荆棘	zarza	nodeepl,nophrase	约坦的寓言（9 章）；别处多是 espinos
+橄榄树	olivo	nophrase
+无花果树	higuera	nophrase
+香柏树	cedro	nophrase
+磨石	piedra de molino	nodeepl,@士师记
+许愿	hacer un voto	nodeepl,nophrase	耶弗他（11:30）
+剃头刀	navaja	nodeepl,@士师记
+发绺	trenzas	nodeepl,@士师记	参孙的七条发绺
+谜语	adivinanza	nodeepl,@士师记	参孙（14 章）
+驴腮骨	quijada de burro	@士师记	参孙（15 章）
+雕刻的像	imagen tallada	nodeepl,@士师记
+铸成的像	ídolo de fundición	nodeepl,@士师记
+家中的神像	ídolos familiares	nodeepl,@士师记
+神堂	santuario	nodeepl,nophrase	米迦的神堂（17:5）
+各人任意而行	Jueces 21:25	verse,nofuzzy,@士师记
+以色列中没有王	Jueces 21:25	verse,nofuzzy,@士师记
+匪徒	hombres perversos	nodeepl,nophrase
+妾	concubina	nodeepl,nophrase
+从但到别是巴	desde Dan hasta Berseba	nodeepl,@士师记	从最北到最南，指全以色列
+背道	apostasía	nodeepl
+拜偶像	idolatría	nodeepl,nophrase
+偶像崇拜	idolatría
+网罗	trampa	nodeepl
+
+# ===== 福音书、圣诞节、约翰福音 1 章的用语 =====
+牧羊人	pastores	nodeepl	路加福音 2 章的牧羊人（单数 pastor；不是牧师）
+牧羊的人	pastores	nodeepl
+羊群	rebaño	nodeepl
+婴孩	niño	nodeepl	路 2:12；赛 9:6 "un niño nos es nacido"
+马槽	pesebre
+包着布	envuelto en pañales	nodeepl
+卧在马槽里	acostado en un pesebre
+大喜的信息	buenas noticias que serán motivo de mucha alegría	nodeepl
+大好的消息	buenas noticias	nodeepl,nofuzzy
+好消息	buenas noticias	nodeepl,nofuzzy,nophrase
+报佳音	anunciar las buenas noticias	nodeepl
+天军	ejército celestial	nodeepl
+天兵	ejército celestial	nodeepl
+使者	ángel	nodeepl	"主的使者" → ángel del Señor；也可以是 mensajero
+主的使者	ángel del Señor
+耶和华的使者	ángel del Señor
+颂赞	alabanza	nodeepl	动词 alabar / bendecir
+记号	señal	nodeepl
+荣光	gloria	nodeepl
+主的荣光	la gloria del Señor
+神的荣光	la gloria de Dios
+四面照着	envolver en su luz	nodeepl	路 2:9
+惧怕	temor	nodeepl	动词 temer；"不要惧怕" → No temáis
+甚惧怕	gran temor	nodeepl,nofuzzy
+不要惧怕	no tengáis miedo	nodeepl
+诧异	asombrarse	nodeepl	路 2:18
+反复思想	meditar	nodeepl	路 2:19 "guardaba todas estas cosas, meditándolas en su corazón"
+报名上册	inscribirse en el censo	nodeepl	路 2:1-3
+头胎的儿子	hijo primogénito	nodeepl
+童女	virgen	nodeepl
+怀孕生子	concebirá y dará a luz un hijo	nodeepl
+圣灵感孕	concebido por el Espíritu Santo	nodeepl
+东方的博士	sabios de Oriente
+东方博士	sabios de Oriente
+希律王	el rey Herodes
+伯利恒之星	la estrella de Belén
+犹太人的王	Rey de los judíos
+降生	nacer	nodeepl	名词 nacimiento
+耶稣降生	el nacimiento de Jesús	nodeepl
+降世为人	se hizo hombre	nodeepl
+平安夜	Nochebuena
+圣诞树	árbol de Navidad
+圣诞礼物	regalo de Navidad
+圣诞老人	Papá Noel
+圣诞快乐	Feliz Navidad
+圣诞歌	villancico
+圣诞晚会	fiesta de Navidad	nodeepl
+太初	en el principio	nodeepl
+道与神同在	el Verbo estaba con Dios
+道就是神	el Verbo era Dios
+道成了肉身	el Verbo se hizo hombre
+成了肉身	se hizo hombre	nodeepl
+肉身	carne	nodeepl	约 1:14
+住在我们中间	habitó entre nosotros	nodeepl
+有恩典有真理	lleno de gracia y de verdad	nodeepl
+真光	luz verdadera	nodeepl	约 1:9
+自己的人倒不接待他	los suyos no lo recibieron	nophrase
+凡接待他的	a cuantos lo recibieron
+信他名的人	los que creen en su nombre
+赐他们权柄	les dio el derecho
+作神的儿女	ser hijos de Dios
+权柄	autoridad	nodeepl	约翰福音 1:12 那一节的意思是"资格、权利"（derecho）
+接待	recibir	nodeepl
+在父怀里的独生子	el Hijo unigénito
+表明出来	dar a conocer	nodeepl	约 1:18 "él le ha dado a conocer"
+独生爱子	Hijo unigénito	nodeepl
+爱子	Hijo amado	nodeepl
+主基督	Cristo el Señor	nodeepl
+耶稣爱你	Jesús te ama	nodeepl
+神爱你	Dios te ama	nodeepl
+拣选	escoger	nodeepl	"被拣选" → escogido
+差遣	enviar	nodeepl
+呼召	llamar	nodeepl	名词 llamamiento
+光照	iluminar	nodeepl
+苦毒	amargura	nodeepl
+饶恕	perdonar	nodeepl
+逼迫	persecución	nodeepl
+仇敌	enemigo	nodeepl
+刑罚	castigo	nodeepl
+羞辱	deshonra	nodeepl
+定罪	condenar	nodeepl
+钉在十字架上	crucificado	nodeepl
+死里复活	resucitar de los muertos	nodeepl
+奉献箱	caja de ofrendas	nodeepl
+献祭	ofrecer sacrificios	nodeepl
+圣者	el Santo	nodeepl,nofuzzy
+传扬	proclamar	nodeepl
+青少年	jóvenes	nodeepl,nophrase
+# ===== 讲道里常提到的城市和国家（翻译引擎本来就会翻，写在这里是不让系统把"罗那"当成"罗马"） =====
+巴塞罗那	Barcelona	nodeepl,nofuzzy,nophrase
+西班牙	España	nodeepl,nofuzzy,nophrase
+马来西亚	Malasia	nodeepl,nofuzzy,nophrase

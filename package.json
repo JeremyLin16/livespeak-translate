@@ -1,0 +1,41 @@
+{
+  "name": "livespeak-translate",
+  "version": "4.14.0",
+  "description": "讲道实时翻译：语音识别（Azure / Chrome）→ 稳定断句 → 圣经术语纠错 → 翻译（Gemini / Claude / DeepL）→ 大屏字幕",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node sim/demo.js",
+    "setup-punct": "node scripts/setup-punct.js",
+    "learn": "node sim/learn.js",
+    "replay": "node sim/replay.js",
+    "recheck": "node sim/recheck.js",
+    "compare": "node sim/compare.js",
+    "azure-test": "node sim/azure-asr.js",
+    "test": "node test/run-all.js",
+    "rehearsal": "node sim/rehearsal.js",
+    "benchmark": "node sim/benchmark.js",
+    "latency-sim": "node sim/latency-sim.js",
+    "mixed-e2e": "node sim/mixed-e2e.js",
+    "control-e2e": "node sim/control-e2e.js",
+    "azure-sdk-e2e": "node sim/azure-sdk-e2e.js",
+    "netfault": "node sim/netfault.js",
+    "chaos": "node sim/chaos.js",
+    "overlay": "node overlay/launch.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "microsoft-cognitiveservices-speech-sdk": "^1.51.0",
+    "pinyin-pro": "^3.29.4",
+    "ws": "^8.21.3"
+  },
+  "optionalDependencies": {
+    "seek-bzip": "^2.0.0",
+    "sherpa-onnx-node": "^1.13.8"
+  },
+  "license": "MIT"
+}

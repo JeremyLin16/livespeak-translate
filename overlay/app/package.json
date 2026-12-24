@@ -1,0 +1,8 @@
+{
+  "name": "livespeak-overlay",
+  "productName": "讲道字幕浮窗",
+  "version": "1.0.0",
+  "private": true,
+  "description": "半透明、永远在最上层的字幕浮窗（显示讲道实时翻译服务器的字幕）",
+  "main": "main.js"
+}

@@ -1,0 +1,283 @@
+# Reina-Valera 1960 的说法（和 glossary.tsv 里 NVI 不一样的那些）
+#
+# 在 .env 里写 SPANISH_BIBLE=RVR1960 时才用：这里的译法盖过 glossary.tsv 里的，选项和备注照 glossary.tsv 的。
+# 格式：  中文  <Tab>  Español
+#
+耶和华	Jehová
+人子	Hijo del Hombre
+道成肉身	el Verbo hecho carne
+万军之耶和华	Jehová de los ejércitos
+奇妙策士	Admirable, Consejero
+永在的父	Padre Eterno
+和平的君	Príncipe de Paz
+喇合	Rahab
+约坦	Jotam
+伊甸园	huerto del Edén
+迦百农	Capernaum
+锡安	Sion
+以便以谢	Eben-ezer
+慈爱	misericordia
+喜乐	gozo
+文士	escribas
+税吏	publicanos
+会幕	tabernáculo
+住棚节	fiesta de los tabernáculos
+安息日	día de reposo
+暗昧	tinieblas
+虚浮的话	palabras vanas
+悖逆之子	hijos de desobediencia
+行事为人	andar
+同伙	partícipes
+淫词	palabras deshonestas
+妄语	necedades
+戏笑的话	truhanerías
+赎罪祭	expiación por el pecado
+节期	fiestas solemnes
+彼此辩论	estemos a cuenta
+永生神	Dios vivo
+永生的神	Dios vivo
+永活的神	Dios vivo
+耶和华以勒	Jehová-jireh
+耶和华拉法	Jehová tu sanador
+耶和华尼西	Jehová-nisi
+耶和华沙龙	Jehová-salom
+耶和华我们的义	Jehová, justicia nuestra
+独生子	unigénito Hijo
+神的独生子	unigénito Hijo de Dios
+明亮的晨星	la estrella resplandeciente de la mañana
+公义的日头	Sol de justicia
+末后的亚当	postrer Adán
+主耶和华	Jehová el Señor
+耶和华神	Jehová Dios
+牧长	el Príncipe de los pastores
+亚比米勒	Abimelec
+米利暗	María
+巴兰	Balaam
+以利加拿	Elcana
+非尼哈	Finees
+米非波设	Mefi-boset
+亚比该	Abigail
+罗波安	Roboam
+耶罗波安	Jeroboam
+基哈西	Giezi
+亚撒	Asa
+约兰	Joram
+亚伯尼歌	Abed-nego
+歌篾	Gomer
+施亚雅述	Sear-jasub
+玛黑珥沙拉勒哈施罢斯	Maher-salal-hasbaz
+以利亚敬	Eliaquim
+希勒家	Hilcías
+拉伯沙基	el Rabsaces
+米罗达巴拉但	Merodac-baladán
+提革拉毗列色	Tiglat-pileser
+比加	Peka
+伯特利	Bet-el
+示剑	Siquem
+别是巴	Beerseba
+摩利亚山	monte Moriah
+摩利亚	Moriah
+锡安山	monte de Sion
+亚拉腊山	montes de Ararat
+哈兰	Harán
+提比哩亚	Tiberias
+伯法其	Betfagé
+毕士大	Betesda
+提玛	Tema
+古实	Etiopía
+示罗	Silo
+基比亚	Gabaa
+耶斯列	Jezreel
+亚杜兰	Adulam
+吉甲	Gilgal
+以拉谷	valle de Ela
+欣嫩子谷	valle del hijo de Hinom
+汲沦溪	torrente de Cedrón
+基顺河	arroyo de Cisón
+希底结	Hidekel
+法柜	arca del testimonio
+灯台	candelero
+金灯台	candelero de oro
+陈设饼	panes de la proposición
+洗濯盆	fuente
+乌陵和土明	Urim y Tumim
+圣所	lugar santo
+幔子	velo
+圣殿的幔子	velo del templo
+平安祭	ofrenda de paz
+素祭	ofrenda
+赎罪日	día de expiación
+馨香	olor grato
+圣膏油	aceite de la santa unción
+典章	decretos
+洁净	limpio
+不洁净	inmundo
+挽回祭	propiciación
+等候耶和华	esperar a Jehová
+敬畏耶和华	el temor de Jehová
+骄傲	soberbia
+恩慈	benignidad
+节制	templanza
+流奶与蜜之地	tierra que fluye leche y miel
+耶和华的日子	el día de Jehová
+末后的日子	los postreros días
+末日	día postrero
+阴间	Seol
+污鬼	espíritu inmundo
+赶鬼	echar fuera demonios
+旧人	viejo hombre
+新人	nuevo hombre
+新造的人	nueva criatura
+新妇	esposa
+脱去旧人	despojarse del viejo hombre
+穿上新人	vestirse del nuevo hombre
+心志改换一新	renovarse en el espíritu de la mente
+弃绝谎言	desechar la mentira
+互相为肢体	miembros los unos de los otros
+私欲	deseos
+负我的轭	llevad mi yugo
+同负一轭	yugo desigual
+柔和谦卑	manso y humilde
+手洁心清	limpio de manos y puro de corazón
+至大的神	Dios grande
+主的圣日	día santo a nuestro Señor
+圣日	día santo
+嘴唇不洁	inmundo de labios
+靠耶和华而得的喜乐	el gozo de Jehová
+什亭	Sitim
+伯亚文	Bet-avén
+迦米	Carmi
+撒底	Zabdi
+基利心山	monte Gerizim
+比录	Beerot
+基列耶琳	Quiriat-jearim
+亚多尼洗德	Adonisedec
+何咸	Hoham
+毘兰	Piream
+亚雅仑谷	valle de Ajalón
+伯和仑	Bet-horón
+玛基大	Maceda
+玛基大洞	cueva de Maceda
+立拿	Libna
+基色	Gezer
+加低斯巴尼亚	Cades-barnea
+夏琐	Hazor
+米伦水	aguas de Merom
+巴力迦得	Baal-gad
+哈拉山	monte Halac
+亚衲族	anaceos
+亚衲人	anaceos
+亭拿西拉	Timnat-sera
+毘斯迦	Pisga
+摩押平原	campos de Moab
+西宏	Sehón
+巴珊王噩	Og rey de Basán
+赫人	heteos
+耶路巴力	Jerobaal
+睚珥	Jair
+以比赞	Ibzán
+米迦	Micaía
+玛伦	Mahlón
+基连	Quelión
+亚希多弗	Ahitofel
+示每	Simei
+隐基底	En-gadi
+当灭的物	anatema
+军队的元帅	Príncipe del ejército
+大喜的信息	nuevas de gran gozo
+大好的消息	buenas nuevas
+好消息	buenas nuevas
+报佳音	anunciar las buenas nuevas
+天军	huestes celestiales
+天兵	huestes celestiales
+耶和华的使者	ángel de Jehová
+四面照着	rodear de resplandor
+不要惧怕	no temáis
+诧异	maravillarse
+报名上册	empadronarse
+东方的博士	magos del oriente
+东方博士	magos del oriente
+道与神同在	el Verbo era con Dios
+道成了肉身	el Verbo se hizo carne
+成了肉身	se hizo carne
+自己的人倒不接待他	los suyos no le recibieron
+凡接待他的	a todos los que le recibieron
+赐他们权柄	les dio potestad
+作神的儿女	ser hechos hijos de Dios
+权柄	potestad
+在父怀里的独生子	el unigénito Hijo, que está en el seno del Padre
+独生爱子	unigénito Hijo
+羞辱	afrenta
+基尼人	ceneos
+诸巴力	los baales
+巴力比利土	Baal-berit
+巴力他玛	Baal-tamar
+巴力黑们	Baal-hermón
+亚斯她录	Astarot
+亚斯他录	Astarot
+亚舍拉	Asera
+基抹	Quemos
+基列雅比	Jabes-galaad
+耶斯列平原	valle de Jezreel
+亚多尼比色	Adoni-bezec
+比色	Bezec
+基纳斯	Cenaz
+古珊利萨田	Cusan-risataim
+波金	Boquim
+亭拿希烈	Timnat-sera
+棕树城	ciudad de las palmeras
+伯善	Bet-seán
+基拉的儿子以笏	Aod hijo de Gera
+亚比挪庵	Abinoam
+夏罗设	Haroset
+外邦人的夏罗设	Haroset-goim
+希百	Heber
+撒拿音	Zaanaim
+亚比以谢族	familia de Abiezer
+哈律泉	fuente de Harod
+摩利冈	collado de More
+普拉	Fura
+西伊伯	Zeeb
+约比哈	Jogbeha
+益帖	Jeter
+米罗	Milo
+以别的儿子迦勒	Gaal hijo de Ebed
+以别	Ebed
+哈抹	Hamor
+亚鲁玛	Aruma
+撒们山	monte de Salmón
+比珥	Beer
+朵多	Dodo
+普瓦	Fúa
+哈倭特睚珥	las ciudades de Jair
+雅杂	Jahaza
+亚备勒基拉明	la vega de las viñas
+亚雅仑	Ajalón
+玛哈尼但	campamento de Dan
+拉末利希	Ramat-lehi
+隐哈歌利	En-hacore
+革舜	Gersón
+伯利合	Bet-rehob
+基顿	Gidom
+利波拿	Lebona
+行耶和华眼中看为恶的事	hacer lo malo ante los ojos de Jehová
+耶和华眼中看为恶的事	lo malo ante los ojos de Jehová
+耶和华的灵	el Espíritu de Jehová
+离弃耶和华	dejar a Jehová
+呼求耶和华	clamar a Jehová
+兴起士师	levantar jueces
+作以色列的士师	juzgar a Israel
+两刃的剑	puñal de dos filos
+赶牛的棍子	aguijada de bueyes
+铁车	carros herrados
+大能的勇士	varón esforzado y valiente
+约坦的寓言	la fábula de Jotam
+发绺	guedejas
+谜语	enigma
+驴腮骨	quijada de asno
+雕刻的像	imagen de talla
+铸成的像	imagen de fundición
+家中的神像	terafines
+神堂	casa de dioses
+从但到别是巴	desde Dan hasta Beerseba
+网罗	tropezadero

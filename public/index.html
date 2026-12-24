@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>讲道实时翻译</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f1213'/%3E%3Crect x='11' y='18' width='6' height='28' rx='3' fill='%2345d29a'/%3E%3Crect x='24' y='22' width='29' height='7' rx='3.5' fill='%23fff'/%3E%3Crect x='24' y='35' width='20' height='7' rx='3.5' fill='%239aa5a2'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="ui.css" />
+<style>
+  body { padding-top: 9vh; }
+  main { max-width: 640px; margin: 0 auto; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 22px; }
+  h1 { font-size: 24px; }
+  h1 + span { font-size: 13.5px; color: var(--muted); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .go { display: flex; align-items: center; gap: 20px; background: var(--panel); border-radius: 14px; padding: 20px 20px 20px 22px; text-decoration: none; }
+  .go > div { flex: 1; min-width: 0; }
+  .go strong { display: block; font-size: 17px; font-weight: 650; }
+  .go span { display: block; margin-top: 3px; font-size: 13.5px; color: var(--muted); }
+  .go .btn { flex: none; min-height: 46px; padding: 0 22px; font-size: 15.5px; border-radius: 11px; }
+  .go:hover .btn { background: #5cdeaa; }
+  h2 { margin: 36px 0 2px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; align-items: center; gap: 16px; padding: 14px 0; }
+  li:not([hidden]) ~ li { border-top: 1px solid var(--line); }
+  li[hidden] { display: none; }
+  li > div { flex: 1; min-width: 0; font-size: 15px; }
+  li small { display: block; margin-top: 2px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+  li .btn, li button { flex: none; }
+  .say { color: var(--ok); }
+  .say.bad { color: var(--warn); }
+  code { background: none; padding: 0; user-select: all; overflow-wrap: anywhere; }
+  .cmd { background: var(--panel); border-radius: 9px; padding: 10px 13px; margin-top: 9px; font-size: 13px; }
+  #setup { background: #332914; color: #f7cd83; border-radius: 11px; padding: 13px 16px; margin-bottom: 14px; font-size: 14px; line-height: 1.7; }
+  #setup b, #setup code { color: #ffe0a6; }
+  footer { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); line-height: 1.7; }
+  @media (max-width: 520px) { .go { flex-direction: column; align-items: stretch; gap: 15px; padding: 18px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>讲道实时翻译</h1>
+    <span><i class="dot" id="dot"></i><span id="ver">正在连接…</span></span>
+  </header>
+
+  <div id="setup" hidden></div>
+
+  <a class="go" id="go" href="capture.html"><div><strong>控制端</strong><span>在接着讲员声音的这台电脑上打开，点「开始识别」</span></div><b class="btn primary">打开控制端</b></a>
+
+  <h2 id="screens">大屏</h2>
+  <ul>
+    <li id="rowFull">
+      <div>全屏字幕<small id="fullSay">整块屏幕都是字幕，给两侧的大屏用</small></div>
+      <a class="btn" id="full" href="display.html?full=1" target="_blank" rel="noopener">打开</a>
+    </li>
+    <li id="rowOv">
+      <div>字幕浮窗<small id="ovSay">半透明的一条，浮在 PPT 上面</small><div class="cmd" id="cmd" hidden></div></div>
+      <button type="button" id="ov">打开</button>
+    </li>
+    <li id="rowPage">
+      <div>大屏网页<small>哪台电脑、手机的浏览器都能看</small></div>
+      <a class="btn" href="display.html" target="_blank" rel="noopener">打开</a>
+    </li>
+    <li id="rowControl" hidden>
+      <div>控制端<small>只在接着讲员声音的那台电脑上用</small></div>
+      <a class="btn" href="capture.html">打开</a>
+    </li>
+  </ul>
+
+  <h2>别的设备打开这个地址</h2>
+  <ul id="lan"></ul>
+
+  <footer id="foot"></footer>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const say = (el, text, bad) => { el.textContent = text; el.className = `say${bad ? ' bad' : ''}`; };
+
+  function copy(text, btn) {
+    const ta = document.createElement('textarea'); // http:// 的地址上没有新的剪贴板接口，用老办法
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { ok = false; }
+    ta.remove();
+    btn.textContent = ok ? '已复制' : '请手动选中';
+    setTimeout(() => { btn.textContent = '复制'; }, 1600);
+  }
+
+  // 服务器的状态：版本、有没有填 key、局域网地址
+  let last = '';
+  let elsewhere = false; // 首页开在手机、别的电脑上
+  async function refresh() {
+    let st;
+    try {
+      st = await (await fetch('/api/status', { cache: 'no-store' })).json();
+    } catch {
+      $('dot').className = 'dot off';
+      $('ver').textContent = '服务器没有回应';
+      return;
+    }
+    $('dot').className = 'dot on';
+    $('ver').textContent = `版本 ${st.version}`;
+    const key = JSON.stringify([st.lan, st.translator, st.asr && st.asr.azure, st.spanishBible]);
+    if (key === last) return;
+    last = key;
+
+    const list = $('lan');
+    list.textContent = '';
+    for (const url of st.lan.length ? st.lan : [location.origin]) {
+      const li = document.createElement('li');
+      const div = document.createElement('div');
+      const code = document.createElement('code');
+      code.textContent = url;
+      div.append(code);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = '复制';
+      b.addEventListener('click', () => copy(url, b));
+      li.append(div, b);
+      list.append(li);
+    }
+
+    // 第一次用：还缺什么 key，写在最上面
+    const need = [];
+    if (/mock|prueba|模拟/i.test(st.translator)) need.push('<b>翻译引擎</b>：现在是模拟翻译。在 <code>.env</code> 里填 <code>GEMINI_API_KEY</code>，写 <code>TRANSLATION_PROVIDER=gemini</code>');
+    if (!st.asr.azure) need.push('<b>语音识别</b>：没有填 <code>AZURE_SPEECH_KEY</code>，会用 Chrome 自带的识别（免费，圣经人名错得多）');
+    $('setup').hidden = !need.length || elsewhere;
+    $('setup').innerHTML = need.join('<br>');
+
+    const engine = st.translator.replace(/gemini/gi, 'Gemini').replace(/deepl/gi, 'DeepL').replace(/claude/gi, 'Claude').replace(/openai/gi, 'OpenAI').replace(/mock/gi, '模拟翻译');
+    $('foot').textContent = `识别：${st.asr.azure ? 'Azure' : 'Chrome 自带'}；翻译：${engine}；西语圣经：${st.spanishBible}`;
+  }
+  refresh();
+  setInterval(refresh, 5000);
+
+  // 全屏字幕、字幕浮窗：网页开在服务器这台电脑上时，由服务器直接打开桌面程序；在别的电脑上时说明怎么打开
+  const IS_MAC = /Mac/i.test(navigator.platform || '');
+  async function openApp(full) {
+    const el = $(full ? 'fullSay' : 'ovSay');
+    const what = full ? '全屏字幕' : '字幕浮窗';
+    let st;
+    try {
+      st = await (await fetch(`/api/overlay/open${full ? '?mode=full' : ''}`, { method: 'POST', cache: 'no-store' })).json();
+    } catch {
+      return say(el, '连不上服务器', true);
+    }
+    const started = Date.now();
+    const timer = setInterval(async () => {
+      try { st = await (await fetch('/api/overlay', { cache: 'no-store' })).json(); } catch { return; }
+      if (show() || Date.now() - started > 180000) clearInterval(timer);
+    }, 1000);
+    const show = () => {
+      if ((full ? st.fullConnected : st.connected) > 0) { say(el, full ? '已经打开，在这台电脑的第二个屏幕上' : '已经打开，在屏幕下方：按住字幕拖到投影的屏幕上'); return true; }
+      if (st.state === 'error') { say(el, st.message || `没能打开${what}`, true); return true; }
+      if (st.state === 'downloading' || st.state === 'unpacking') say(el, `第一次使用，正在下载（约 100MB）${st.progress != null ? ` ${st.progress}%` : ''}`);
+      else say(el, `正在打开${what}…`);
+      return false;
+    };
+    show();
+  }
+  async function isLocal() {
+    try { return (await (await fetch('/api/overlay', { cache: 'no-store' })).json()).local; } catch { return false; }
+  }
+  // 在手机、别的电脑上打开首页：多半是来看字幕的，控制端放到下面
+  isLocal().then(async (local) => {
+    if (local) return;
+    elsewhere = true;
+    $('setup').hidden = true;
+    $('go').href = 'display.html';
+    // 用手机打开的多半是来听道的人，看得懂西语
+    $('go').innerHTML = '<div><strong>Traducción al español</strong><span>讲道的西语字幕，就在这台设备上看</span></div><b class="btn primary">Ver subtítulos</b>';
+    $('rowPage').hidden = true;
+    const st = await fetch('/api/status').then((r) => r.json(), () => ({}));
+    $('rowControl').hidden = Boolean(st.controlLocalOnly);
+    // 手机、平板上开不了全屏字幕和浮窗
+    if (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)) {
+      $('rowFull').hidden = $('rowOv').hidden = true;
+      $('screens').hidden = $('rowControl').hidden;
+      $('screens').textContent = '同工用';
+    }
+  });
+  $('ov').addEventListener('click', async () => {
+    if (await isLocal()) return openApp(false);
+    if (IS_MAC) {
+      say($('ovSay'), '在这台 Mac 上打开：把下面这一行粘贴到「终端」里，回车。只需要做一次，以后双击桌面上的「字幕浮窗」。');
+      $('cmd').hidden = false;
+      $('cmd').innerHTML = '<code></code>';
+      $('cmd').firstChild.textContent = `curl -fsSL ${location.origin}/overlay/mac | bash`;
+    } else say($('ovSay'), '在这台电脑上：把程序文件夹复制过来，双击里面的「字幕浮窗.bat」。');
+  });
+  $('full').addEventListener('click', async (e) => {
+    e.preventDefault();
+    if (await isLocal()) openApp(true);
+    else window.open('display.html?full=1', '_blank', 'noopener');
+  });
+</script>
+</body>
+</html>

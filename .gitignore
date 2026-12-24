@@ -1,0 +1,30 @@
+# 自己的 key
+.env
+.env.*
+!.env.example
+
+# 装出来的、测试生成的
+node_modules/
+models/
+overlay/.electron/
+sim/output/
+data/.cache/
+
+# 讲道记录、录音
+logs/
+sim/recordings/
+*.wav
+*.mp3
+*.m4a
+*.mp4
+
+# 自己教会的资料
+data/my-*
+!data/my-*.example.*
+data/sermon-*
+data/manuscript*
+data/learned-*
+data/azure-hours.json
+
+.DS_Store
+Thumbs.db
