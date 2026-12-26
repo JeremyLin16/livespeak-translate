@@ -81,6 +81,14 @@ function makeMirror(dir, version) {
   fs.writeFileSync(path.join(rel, 'SHASUMS256.txt'), `${sha} *${zip}\n${'0'.repeat(64)} *electron-v${version}-win32-x64.zip\n`);
 }
 
+test('Mac 上运行的脚本：变量后面紧跟着汉字时要写成 ${…}（Mac 自带的 bash 3.2 会把汉字当成变量名的一部分，变成乱码）', () => {
+  const root = path.join(__dirname, '..');
+  for (const f of ['overlay/mac-overlay.sh', '字幕浮窗.command', '字幕全屏.command']) {
+    const bad = fs.readFileSync(path.join(root, f), 'utf8').split('\n').filter((l) => /\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7f]/.test(l));
+    assert.deepStrictEqual(bad, [], f);
+  }
+});
+
 test('Mac 安装脚本真的跑一遍：第一次下载、核对、解压，取浮窗程序，桌面放「字幕浮窗」，打开并连上服务器；第二次不再下载', { skip: !canRun && '需要 Linux 上的 bash、curl、zip、unzip、sha256sum' }, async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'macoverlay-'));
   const fakebin = path.join(tmp, 'bin');
@@ -132,7 +140,7 @@ test('Mac 安装脚本真的跑一遍：第一次下载、核对、解压，取�
     assert.match(fs.readFileSync(path.join(fullApp, 'Contents', 'script.txt'), 'utf8'), /open-overlay\.sh" & " --full"$/);
     assert.match(fs.readFileSync(path.join(home, 'Desktop', '字幕浮窗.app', 'Contents', 'script.txt'), 'utf8'), /open-overlay\.sh"$/);
     const opened = fs.readFileSync(path.join(home, 'open.log'), 'utf8').trim().split('\n');
-    assert.match(opened[0], /^-n .*Electron\.app --args .*livespeak-overlay-app\/app --server http:\/\/127\.0\.0\.1:\d+$/);
+    assert.match(opened[0], /^-n .*Electron\.app --args .*livespeak-overlay-app\/app --server=http:\/\/127\.0\.0\.1:\d+$/);
     assert.strictEqual(downloads, 1);
     // 4.11：桌面图标用的小脚本：服务器开着就先取最新的浮窗程序文件，再打开（带上 --full）
     const opener = path.join(base, 'open-overlay.sh');

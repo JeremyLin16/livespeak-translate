@@ -1,6 +1,6 @@
 {
   "name": "livespeak-translate",
-  "version": "4.14.0",
+  "version": "4.14.1",
   "description": "讲道实时翻译：语音识别（Azure / Chrome）→ 稳定断句 → 圣经术语纠错 → 翻译（Gemini / Claude / DeepL）→ 大屏字幕",
   "main": "server.js",
   "scripts": {

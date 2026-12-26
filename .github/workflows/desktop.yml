@@ -1,0 +1,69 @@
+# 在真的 Windows 和 Mac 上，照着使用者的步骤打开字幕浮窗、全屏字幕，看字有没有真的画在屏幕上（不需要任何 key）。
+# 改了 overlay/、大屏网页以后，在 Actions 页选它，点 Run workflow。结果里有带截图的报告，点开就能看
+name: 真机测试
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: 屏幕调成 1920×1080
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+      - name: 双击图标、粘贴那一行命令，打开浮窗和全屏字幕
+        timeout-minutes: 12
+        run: node sim/launchers-e2e.js
+      - name: 报告（带截图）
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          path: sim/output/launchers-*.html
+          archive: false
+          retention-days: 14
+
+      - name: 装测试用的浏览器
+        if: ${{ !cancelled() }}
+        run: |
+          npm install --no-save --no-audit --no-fund playwright
+          npx playwright install chromium
+      - name: 字幕浮窗：拖动、改大小、样式、记住设置
+        if: ${{ !cancelled() }}
+        run: node sim/overlay-e2e.js
+      - name: 全屏字幕：整屏盖住、拔掉屏幕再接回来
+        if: ${{ !cancelled() }}
+        run: node sim/fullscreen-e2e.js
+      - name: 控制端 → 服务器 → 大屏
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: node sim/e2e.js
+      - name: 控制端网页
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: node sim/control-e2e.js
+      - name: 微软语音识别（真的 SDK，假的 Azure）
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: node sim/azure-sdk-e2e.js
+      - name: 截图
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots-${{ matrix.os }}
+          path: sim/output/*.png
+          retention-days: 14

@@ -131,12 +131,19 @@ async function ensureElectron() {
   return binaryPath();
 }
 
+/** "--server 地址" 写成 "--server=地址"：浮窗已经开着时，参数转交过去顺序会变，分开写就认不出来了 */
+function joinServer(argv) {
+  const i = argv.indexOf('--server');
+  if (i < 0 || i + 1 >= argv.length) return argv;
+  return [...argv.slice(0, i), `--server=${argv[i + 1]}`, ...argv.slice(i + 2)];
+}
+
 async function main() {
   const major = Number(process.versions.node.split('.')[0]);
   if (major < 18) throw new Error(`需要 Node.js 18 或以上（现在是 ${process.versions.node}）`);
   if (!VERSION) throw new Error('这台 Mac 的系统太旧（字幕浮窗至少要 macOS 10.13）：请用大屏网页（按 F 全屏）');
   const bin = await ensureElectron();
-  const args = [path.join(__dirname, 'app'), ...process.argv.slice(2)];
+  const args = [path.join(__dirname, 'app'), ...joinServer(process.argv.slice(2))];
   if (PLATFORM === 'linux' && typeof process.getuid === 'function' && process.getuid() === 0) args.unshift('--no-sandbox');
   // 浮窗独立运行：这个命令行窗口关掉也没关系；出错信息写在日志里
   const logFile = path.join(CACHE, 'overlay-launch.log');
@@ -180,4 +187,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { ensureElectron, binaryPath, VERSION };
+module.exports = { ensureElectron, binaryPath, joinServer, VERSION };

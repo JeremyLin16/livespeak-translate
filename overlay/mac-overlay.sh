@@ -40,7 +40,7 @@ main() {
   EV=""
   __SELECT__
   if [ -z "$EV" ]; then
-    fail "这台 Mac 的系统太旧（macOS $OSV），字幕浮窗至少要 macOS 10.13。请用大屏网页（按 F 全屏）。"
+    fail "这台 Mac 的系统太旧（macOS ${OSV}），字幕浮窗至少要 macOS 10.13。请用大屏网页（按 F 全屏）。"
     return 1
   fi
   if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = "1" ]; then ARCH=arm64; else ARCH=x64; fi
@@ -54,7 +54,7 @@ main() {
   # 2. 第一次：下载 Electron
   if [ ! -x "$APP/Contents/MacOS/Electron" ]; then
     ZIP="electron-v$EV-darwin-$ARCH.zip"
-    say "第一次使用：下载字幕浮窗程序（Electron $EV，约 100MB，只需要这一次）…"
+    say "第一次使用：下载字幕浮窗程序（Electron ${EV}，约 100MB，只需要这一次）…"
     if ! SUMS="$(curl -fsSL --retry 2 "${MIRROR}v$EV/SHASUMS256.txt")"; then
       fail "下载失败：这台 Mac 要能上网（GitHub）。请再运行一次"
       return 1
@@ -101,7 +101,7 @@ main() {
     else
       rm -f "$BASE/app/$f.new"
       if [ ! -f "$BASE/app/$f" ]; then
-        fail "连不上服务器 $SERVER（服务器那台电脑上要先运行 npm start）"
+        fail "连不上服务器 ${SERVER}（服务器那台电脑上要先运行 npm start）"
         return 1
       fi
     fi
@@ -137,7 +137,7 @@ EOS
   fi
 
   # 4. 打开浮窗（已经开着的话：拿到前面，换成这个服务器）
-  if ! open -n "$APP" --args "$BASE/app" --server "$SERVER"; then
+  if ! open -n "$APP" --args "$BASE/app" --server="$SERVER"; then
     fail "打不开字幕浮窗"
     return 1
   fi
@@ -145,12 +145,12 @@ EOS
   say "✔ 字幕浮窗已经打开（在主屏幕的下方）。按住字幕可以拖到投影的屏幕上，拖边缘改大小；"
   say "  鼠标移上去可以调透明度、字号。位置、大小都会记住。"
   if [ -n "$LAUNCHER" ]; then
-    say "  以后双击$LAUNCHER就能打开。"
+    say "  以后双击${LAUNCHER}就能打开。"
   else
     say "  以后再打开：在终端里再运行一次刚才那一行。"
   fi
   if [ -n "$FULL_LAUNCHER" ]; then
-    say "✔ 两侧的大屏整屏显示字幕（不用小窗、不挡 PPT）：双击$FULL_LAUNCHER，"
+    say "✔ 两侧的大屏整屏显示字幕（不用小窗、不挡 PPT）：双击${FULL_LAUNCHER}，"
     say "  会放在第二个屏幕上（接到矩阵、分到左右两块大屏的那一路）；放错了屏幕，鼠标移上去点「换屏幕」。"
   fi
   say "  这个终端窗口可以关掉了。"

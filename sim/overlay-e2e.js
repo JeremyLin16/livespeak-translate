@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * 字幕浮窗的端到端测试（开发用，可选）：真的打开 overlay/ 里的桌面小程序（Electron），检查
- *   连不上服务器时显示连接页、改地址后连上、字幕显示、按住拖动、拖角改大小、位置和地址会记住。
+ *   连不上服务器时显示连接页、改地址后连上、字幕显示、按住拖动、拖角改大小、开着的时候又运行一次、位置和地址会记住。
  * 截图保存在 sim/output/overlay-*.png（背景透明）。
  *
- * 需要 playwright：npm i -D playwright；Linux 上要有图形界面（xvfb-run）。
+ * 需要 playwright：npm i -D playwright；Linux 上要有图形界面（xvfb-run）。Windows、Mac 上也能运行（会用掉你自己浮窗的设置）。
  * 运行：node sim/overlay-e2e.js
  */
 const { spawn } = require('child_process');
@@ -28,6 +28,7 @@ const OUT = path.join(__dirname, 'output');
 const PORT = Number(process.env.E2E_PORT || 3198);
 const APP = path.join(ROOT, 'overlay', 'app');
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const results = [];
 const SAMPLES = [
   'De hecho, el sonambulismo, tanto en la medicina como en la psicología,',
   'se llama estado de disociación. Cuando una persona se encuentra en un sueño profundo,',
@@ -58,14 +59,13 @@ async function main() {
   const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), APPDATA: path.join(home, 'AppData') };
   const extra = process.platform === 'linux' && process.getuid && process.getuid() === 0 ? ['--no-sandbox'] : [];
   const bounds = async (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].getBounds());
-  const results = [];
   const check = (name, ok, detail = '') => {
     results.push(`${ok ? '✔' : '✘'} ${name}${detail ? `：${detail}` : ''}`);
     if (!ok) process.exitCode = 1;
   };
 
   // 1) 服务器还没开：显示连接页
-  let app = await electron.launch({ executablePath: bin, args: [...extra, APP, '--server', `localhost:${PORT}`], env });
+  let app = await electron.launch({ executablePath: bin, args: [...extra, APP, '--reset', '--server', `localhost:${PORT}`], env });
   let page = await app.firstWindow();
   await sleep(2500);
   check('连不上服务器时显示连接页', page.url().includes('connect.html'));
@@ -167,6 +167,26 @@ async function main() {
     await sleep(500);
     const b2 = await bounds(app);
     check('按住字幕拖动', b2.x !== b1.x || b2.y !== b1.y);
+
+    // 5b) 开着的时候又运行了一次：真的再启动一个程序（参数由 Electron 转交，顺序会变），不能把服务器地址认错（4.14.1）
+    const urls = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().map((w) => w.webContents.getURL().replace(/[?&]prefs=.*/, '')));
+    for (const [name, args, full] of [
+      ['又双击一次（现在的写法）', [`--server=http://localhost:${PORT}`], false],
+      ['又双击一次（旧的写法）', ['--server', `http://localhost:${PORT}`], false],
+      ['再打开全屏字幕（现在的写法）', [`--server=http://localhost:${PORT}`, '--full'], true],
+      ['再打开全屏字幕（旧的写法）', ['--server', `http://localhost:${PORT}`, '--full'], true],
+    ]) {
+      const code = await new Promise((r) => {
+        const second = spawn(bin, [...extra, APP, ...args], { env, stdio: 'ignore' });
+        const t = setTimeout(() => { second.kill(); r('没有退出'); }, 15000);
+        second.on('exit', (c) => { clearTimeout(t); r(c); });
+      });
+      await sleep(1500);
+      const now = await urls();
+      const want = [`http://localhost:${PORT}/display.html?overlay=1`, ...(full ? [`http://localhost:${PORT}/display.html?full=1`] : [])];
+      check(`浮窗开着，${name}：第二个程序自己退出，地址没有认错`, code === 0 && JSON.stringify(now.sort()) === JSON.stringify(want.sort()), code === 0 ? now.join('  ') : String(code));
+      await app.evaluate(({ BrowserWindow }) => { for (const w of BrowserWindow.getAllWindows()) if (/full/.test(w.webContents.getURL())) w.close(); });
+    }
     await app.close();
 
     // 6) 再打开：记住了服务器地址和位置
@@ -206,6 +226,7 @@ async function main() {
 }
 
 main().catch((e) => {
+  console.log(results.join('\n')); // 做到一半出错：前面的结果也看得到
   console.error(e);
   process.exit(1);
 });

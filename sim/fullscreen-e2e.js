@@ -5,7 +5,8 @@
  *       服务器升级了（版本变了）会自动刷新一次，不会来回刷新
  *   二、真的打开桌面小程序（Electron）的"全屏字幕"窗口：放在第二个屏幕上、整屏、永远在最上层；控制端"换屏幕"；
  *       那个屏幕拔掉了先藏起来、接回来自动放回去；只有一个屏幕时不整屏盖住；服务器地址"没响应"时 10 秒内显示连接页
- *   （测试环境只有一个虚拟屏幕：把它当成左右两个屏幕，告诉小程序有两个屏幕）
+ *   （测试环境只有一个虚拟屏幕：把它当成左右两个屏幕，告诉小程序有两个屏幕。
+ *    Windows、Mac 上：告诉小程序左边还有一个主屏幕，真的那个屏幕就成了"第二个屏幕"，整屏盖住的是它）
  *
  * 需要 playwright；Linux 上要有图形界面：xvfb-run -a -s "-screen 0 3200x1080x24" node sim/fullscreen-e2e.js
  */
@@ -33,8 +34,10 @@ const OUT = path.join(__dirname, 'output');
 const PORT = Number(process.env.E2E_PORT || 3196);
 const DATA_DIR = makeTempDataDir();
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const LEFT = { id: 11, bounds: { x: 0, y: 0, width: 1600, height: 1080 }, workArea: { x: 0, y: 0, width: 1600, height: 1040 }, scaleFactor: 1 };
-const RIGHT = { id: 22, bounds: { x: 1600, y: 0, width: 1600, height: 1080 }, workArea: { x: 1600, y: 0, width: 1600, height: 1080 }, scaleFactor: 1 };
+const REAL = process.platform !== 'linux'; // 真的 Windows / Mac
+const { centeredBounds } = require('../overlay/app/screens');
+let LEFT = { id: 11, bounds: { x: 0, y: 0, width: 1600, height: 1080 }, workArea: { x: 0, y: 0, width: 1600, height: 1040 }, scaleFactor: 1 };
+let RIGHT = { id: 22, bounds: { x: 1600, y: 0, width: 1600, height: 1080 }, workArea: { x: 1600, y: 0, width: 1600, height: 1080 }, scaleFactor: 1 };
 
 const results = [];
 function check(name, ok, detail = '') {
@@ -184,11 +187,15 @@ async function electronPart(ctl) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fullscreen-e2e-'));
   const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: path.join(home, '.config'), APPDATA: path.join(home, 'AppData') };
   const extra = process.platform === 'linux' && process.getuid && process.getuid() === 0 ? ['--no-sandbox'] : [];
-  const app = await electron.launch({ executablePath: bin, args: [...extra, APP, '--server', `localhost:${PORT}`], env });
+  const app = await electron.launch({ executablePath: bin, args: [...extra, APP, '--reset', '--server', `localhost:${PORT}`], env });
   const hang = net.createServer(() => {}); // 收下连接，但是什么都不回（像地址被一台不回应的设备占了）
   await new Promise((r) => hang.listen(0, '127.0.0.1', r));
   try {
     await app.firstWindow();
+    if (REAL) {
+      RIGHT = await app.evaluate(({ screen }) => { const d = screen.getPrimaryDisplay(); return { id: d.id, bounds: d.bounds, workArea: d.workArea, scaleFactor: d.scaleFactor }; });
+      LEFT = { ...LEFT, bounds: { ...LEFT.bounds, x: -1600 }, workArea: { ...LEFT.workArea, x: -1600 } };
+    }
     const setDisplays = (ds) =>
       app.evaluate(({ screen }, list) => {
         screen.getAllDisplays = () => list;
@@ -200,6 +207,7 @@ async function electronPart(ctl) {
         const w = BrowserWindow.getAllWindows().find((x) => /full=1|kind=full/.test(x.webContents.getURL()));
         return w ? { bounds: w.getBounds(), visible: w.isVisible(), top: w.isAlwaysOnTop(), url: w.webContents.getURL() } : null;
       });
+    const savedState = async () => JSON.parse(fs.readFileSync(path.join(await app.evaluate(({ app: a }) => a.getPath('userData')), 'state.json'), 'utf8'));
     const fullPage = async () => (await waitFor(() => app.windows().find((p) => /full=1/.test(p.url())), 8000)) || null;
 
     await setDisplays([LEFT, RIGHT]);
@@ -210,6 +218,8 @@ async function electronPart(ctl) {
     }, 10000);
     check('打开全屏字幕：放在第二个屏幕上、整屏、永远在最上层', Boolean(info) && JSON.stringify(info.bounds) === JSON.stringify(RIGHT.bounds) && info.top, info ? JSON.stringify(info.bounds) : '没有打开');
     const page = await fullPage();
+    const size = page ? await page.evaluate(() => [innerWidth, innerHeight]) : [];
+    check('网页正好是整块屏幕那么大（不会伸到旁边的屏幕上）', size[0] === RIGHT.bounds.width && size[1] === RIGHT.bounds.height, `${size.join('×')}，屏幕 ${RIGHT.bounds.width}×${RIGHT.bounds.height}`);
     const ui = page
       ? await page.evaluate(() => ({
           cls: document.documentElement.className,
@@ -227,7 +237,10 @@ async function electronPart(ctl) {
 
     const item = await waitFor(() => ctl.list().find((d) => d.kind === 'full' && d.app), 5000);
     check('控制端的大屏列表里：全屏字幕（桌面小程序，能换屏幕）', Boolean(item), JSON.stringify(ctl.list()));
-    if (item) {
+    if (item && REAL) {
+      const saved = await savedState();
+      check('记住放在哪个屏幕', saved.full && saved.full.id === RIGHT.id, JSON.stringify(saved.full));
+    } else if (item) {
       ctl.cmd(item.id, 'move');
       info = await waitFor(async () => {
         const i = await fullInfo();
@@ -241,7 +254,7 @@ async function electronPart(ctl) {
       }, 5000);
       check('再点一次：换回原来的屏幕', Boolean(info));
       await sleep(600);
-      const saved = JSON.parse(fs.readFileSync(path.join(home, '.config', 'livespeak-overlay', 'state.json'), 'utf8'));
+      const saved = await savedState();
       check('记住放在哪个屏幕', saved.full && saved.full.id === RIGHT.id, JSON.stringify(saved.full));
     }
 
@@ -287,13 +300,14 @@ async function electronPart(ctl) {
       if (w) w.close();
     });
     await sleep(500);
-    await setDisplays([LEFT]);
+    const only = REAL ? RIGHT : LEFT;
+    await setDisplays([only]);
     await emit('--full');
     info = await waitFor(async () => {
       const i = await fullInfo();
       return i && i.visible ? i : null;
     }, 8000);
-    const single = info && info.bounds.width === 960 && info.bounds.x === 320 && !info.top;
+    const single = info && JSON.stringify(info.bounds) === JSON.stringify(centeredBounds(only)) && !info.top;
     check('只有一个屏幕：放在屏幕中间、不整屏盖住、不压在别的窗口上面', single, info ? JSON.stringify(info.bounds) : '');
     const p3 = await fullPage();
     const hint = p3 ? await waitFor(() => p3.evaluate(() => (document.getElementById('toast').classList.contains('on') ? document.getElementById('toast').textContent : '')), 5000) : '';

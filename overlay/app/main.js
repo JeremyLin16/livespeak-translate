@@ -57,18 +57,12 @@ function log(...a) {
   }
 }
 
-function argValue(name) {
-  const i = process.argv.indexOf(name);
-  return i >= 0 ? process.argv[i + 1] : undefined;
-}
-
 let state = {};
 try {
   state = JSON.parse(fs.readFileSync(STATE_FILE, 'utf8'));
 } catch {
   state = {};
 }
-if (process.argv.includes('--reset')) state = {};
 let saveTimer = null;
 function saveState() {
   clearTimeout(saveTimer);
@@ -89,14 +83,39 @@ function normalizeServer(s) {
   if (!/^https?:\/\//i.test(v)) v = `http://${v}`;
   try {
     const u = new URL(v);
+    if (!/^[a-z0-9[]/i.test(u.host)) return '';
     return `${u.protocol}//${u.host}`;
   } catch {
     return '';
   }
 }
 
-/** 默认：同一台电脑上的服务器（端口看程序文件夹里的 .env） */
+/**
+ * 运行时带的参数。浮窗已经开着、又运行了一次时，Electron 转交过来的参数顺序会变
+ * （"程序 --server 地址 --full" 变成 "--server --full 程序 地址"），不能拿 --server 后面那一个当地址：
+ * 4.14.1 以前会认成 http://--full、http://users、http://c，窗口连不上，还记住了。
+ * 现在写成 --server=地址；分开写的（旧的启动方式），在所有参数里找像地址的那一个。
+ */
+function readArgs(argv) {
+  const list = (argv || []).slice(1).map(String);
+  const isAddress = (a) => /^https?:\/\/[^/\\]/i.test(a) || /^(localhost|\[[0-9a-f:.]+\]|[a-z0-9-]+(\.[a-z0-9-]+)*)(:\d{1,5})$/i.test(a) || /^\d+(\.\d+){3}$/.test(a);
+  const i = list.indexOf('--server');
+  const joined = list.find((a) => a.startsWith('--server='));
+  const address = joined ? joined.slice('--server='.length) : i < 0 ? '' : isAddress(list[i + 1]) ? list[i + 1] : list.find(isAddress);
+  return { server: normalizeServer(address), full: list.includes('--full'), reset: list.includes('--reset') };
+}
+
+/** 记住的地址；以前认错参数时记下的（盘符、Mac 的 /Users）不算 */
+const savedServer = () => (/^https?:\/\/([a-z]|users|home)$/i.test(state.server || '') ? '' : normalizeServer(state.server));
+
+/** 默认：在别的 Mac 上用一行命令装的，就是当时那个服务器；否则是同一台电脑上的服务器（端口看程序文件夹里的 .env） */
 function defaultServer() {
+  try {
+    const m = /^SERVER=(http:\/\/\S+)$/m.exec(fs.readFileSync(path.join(__dirname, '..', 'open-overlay.sh'), 'utf8'));
+    if (m && normalizeServer(m[1])) return normalizeServer(m[1]);
+  } catch {
+    /* 不是那样装的 */
+  }
   let port = 3000;
   try {
     const env = fs.readFileSync(path.join(__dirname, '..', '..', '.env'), 'utf8');
@@ -108,11 +127,9 @@ function defaultServer() {
   return `http://localhost:${port}`;
 }
 
-let server = normalizeServer(argValue('--server')) || normalizeServer(state.server) || defaultServer();
-if (argValue('--server')) {
-  state.server = server;
-  saveState();
-}
+const args = readArgs(process.argv);
+if (args.reset) state = {};
+let server = args.server || savedServer() || defaultServer();
 
 // 两种窗口：字幕浮窗（overlay）、全屏字幕（full）。各自记着自己的窗口、重试的计时器
 // fails：连着几次没连上（网络很慢时，下一次多等一会儿）
@@ -123,17 +140,22 @@ const ctls = {
 const ctlOf = (contents) => Object.values(ctls).find((c) => c.win && !c.win.isDestroyed() && c.win.webContents === contents) || null;
 const alive = (c) => Boolean(c && c.win && !c.win.isDestroyed());
 
-if (!app.requestSingleInstanceLock()) {
+// 只开一个：已经有一个开着的话，把这一次的参数（原来的顺序）交给它，自己退出，什么窗口都不开
+if (!app.requestSingleInstanceLock({ argv: process.argv })) {
   app.quit();
 } else {
-  app.on('second-instance', (_e, argv) => {
+  if (args.server) {
+    state.server = server;
+    saveState();
+  }
+  app.on('second-instance', (_e, argv, _cwd, data) => {
     // 又运行了一次：带了 --full 就打开全屏字幕，否则把字幕浮窗拿出来（关掉了就重新打开）；带了新的服务器地址就换过去
-    const i = argv.indexOf('--server');
-    const next = i >= 0 ? normalizeServer(argv[i + 1]) : '';
-    if (next && next !== server) setServer(next);
-    if (argv.includes('--full')) return openFull();
+    const again = readArgs(data && Array.isArray(data.argv) ? data.argv : argv);
+    if (again.server && again.server !== server) setServer(again.server);
+    if (again.full) return openFull();
     openOverlay();
   });
+  app.whenReady().then(start);
 }
 
 // ================= 字幕浮窗 =================
@@ -213,12 +235,20 @@ function rememberBounds() {
 
 // ================= 全屏字幕（4.11） =================
 
+/**
+ * 显示出来，不抢键盘。只有一个屏幕时它不是"永远在最上层"：放到最前面一次就好，
+ * 不然 Windows 会把它开在别的窗口后面，点了「打开」像没反应（4.14.1）
+ */
+function bringUp(c) {
+  if (c.hiddenNoScreen) return;
+  if (c.single) c.win.setAlwaysOnTop(true, 'screen-saver'); // 不写级别的话 Windows 会放到任务栏后面，有全屏窗口时那是最底下
+  c.win.showInactive();
+  if (c.single) c.win.setAlwaysOnTop(false);
+}
+
 function openFull() {
   const c = ctls.full;
-  if (alive(c)) {
-    if (!c.hiddenNoScreen) c.win.showInactive();
-    return;
-  }
+  if (alive(c)) return bringUp(c);
   const pick = screens.pickDisplay(screen.getAllDisplays(), screen.getPrimaryDisplay().id, state.full);
   if (!pick) return;
   const win = new BrowserWindow({
@@ -226,7 +256,8 @@ function openFull() {
     frame: false,
     backgroundColor: '#000000',
     hasShadow: false,
-    resizable: false,
+    roundedCorners: false, // 圆角的话，屏幕的四个角会露出一点后面的桌面（Mac 的菜单栏是浅色的，看得见）
+    resizable: IS_WIN, // Windows 上"不能改大小"的窗口，全屏时会多出一圈看不见的边（14×7 像素），伸到旁边的屏幕上（4.14.1）
     maximizable: false,
     minimizable: false,
     fullscreenable: !IS_MAC,
@@ -243,7 +274,7 @@ function openFull() {
   c.hiddenNoScreen = false;
   placeFull(c, pick);
   win.once('ready-to-show', () => {
-    if (!c.hiddenNoScreen) win.showInactive();
+    bringUp(c);
     if (IS_WIN && !c.single) win.setFullScreen(true); // Windows：真正的全屏才会盖住那个屏幕上的任务栏
   });
   wireWindow(c);
@@ -486,10 +517,10 @@ ipcMain.handle('overlay:screen-info', () => {
   return { single: Boolean(c.single), ...screens.displayIndex(screen.getAllDisplays(), c.displayId) };
 });
 
-app.whenReady().then(() => {
+function start() {
   if (!IS_MAC) Menu.setApplicationMenu(null);
-  log('启动', app.getVersion(), process.platform, server, process.argv.includes('--full') ? '全屏字幕' : '字幕浮窗');
-  if (process.argv.includes('--full')) openFull();
+  log('启动', app.getVersion(), process.platform, server, args.full ? '全屏字幕' : '字幕浮窗');
+  if (args.full) openFull();
   else openOverlay();
   screen.on('display-removed', () => {
     // 投影拔掉了：浮窗如果在投影上，挪回主屏幕
@@ -499,5 +530,5 @@ app.whenReady().then(() => {
   });
   screen.on('display-added', onScreensChanged);
   screen.on('display-metrics-changed', onScreensChanged);
-});
+}
 app.on('window-all-closed', () => app.quit());
